@@ -949,3 +949,333 @@ export const F13 = `
   draw();
 }
 `;
+
+/* ---------------- Part IV ---------------- */
+
+export const F14 = `
+{
+  const FIG = "f14";
+  const bricks = part(FIG, "bricks"), hangers = part(FIG, "hangers"),
+        fills = part(FIG, "fills"), needle = part(FIG, "needle");
+  const state = { pmol: 0.1, conc: 50 };
+
+  function draw() {
+    const mix = userMix(DONOR_BRICKS, state.pmol, state.conc);
+    const maxNg = Math.max.apply(null, mix.rows.map((r) => r.ng));
+    bricks.innerHTML = mix.rows.map((r, i) => brick(i, r.bp, r.id === "backbone")).join("");
+    hangers.innerHTML = mix.rows.map((r, i) => hanger(i, r.ng / maxNg)).join("");
+
+    const split = transfectionSplit(TRANSFECT_UG, [
+      { id: "Cas9", share: 1 }, { id: "sgRNA", share: 1 }, { id: "donor", share: 1 }], state.conc);
+    fills.innerHTML = split.rows.map((r, i) => vesselFill(i, r.ul / 30, i === 2)).join("");
+    needle.innerHTML = L(needleOf(P, DIAL_AT, DIAL_Z + 9, DIAL_R, 0.5), { tone: "lit", free: true });
+
+    readout(FIG, fmt(state.pmol, 2) + " pmol each · " + fmt(mix.ng, 0) + " ng of DNA · " +
+      fmt(mix.ul, 1) + " µL of mix");
+    say("f14-pmol-o", fmt(state.pmol, 2) + " pmol per brick");
+    say("f14-conc-o", fmt(state.conc, 0) + " ng/µL");
+    say("f14-mass", fmt(mix.ng, 0) + " ng in all");
+    say("f14-vol", fmt(mix.ul, 1) + " µL of bricks");
+    say("f14-span", HA_BP * 2 + " bp amplified for the arms");
+    say("f14-each", fmt(split.rows[0].ug, 2) + " µg per plasmid");
+    say("f14-tvol", fmt(split.ul, 1) + " µL of plasmid DNA");
+
+    html("f14-rows", mix.rows.map((r) =>
+      '<li class="bay"><span class="bay-n">' + r.bp + ' bp</span><span class="bay-k">' + r.label +
+      '</span><span class="bay-v">' + fmt(r.ng, 1) + ' ng</span><span class="bay-l">' +
+      fmt(r.ul, 2) + ' µL · ' + r.note + '</span></li>').join(""));
+
+    const heaviest = mix.rows.reduce((a, b) => (a.ng > b.ng ? a : b));
+    const lightest = mix.rows.reduce((a, b) => (a.ng < b.ng ? a : b));
+    say("f14-moved", "Equal moles, so the " + heaviest.label.toLowerCase() + " takes " +
+      fmt(heaviest.ng / lightest.ng, 1) + " times the mass of a homology arm — and the same multiple " +
+      "of the volume, at one concentration.");
+    say("f14-warn", mix.ul > 7
+      ? "Over 7 µL of bricks will not fit the chapter's 10 µL USER reaction. Concentrate them, or use less."
+      : state.conc < 20 ? "Below about 20 ng/µL the volumes get awkward to pipette accurately."
+      : "");
+  }
+
+  bind("f14-pmol", (e) => { state.pmol = Number(e.target.value); draw(); });
+  bind("f14-conc", (e) => { state.conc = Number(e.target.value); draw(); });
+  draw();
+}
+`;
+
+export const F15 = `
+{
+  const FIG = "f15";
+  const strandG = part(FIG, "strand"), cutters = part(FIG, "cutters"),
+        primers = part(FIG, "primers"), bands = part(FIG, "bands"),
+        colonies = part(FIG, "colonies"), needle = part(FIG, "needle");
+  const state = { cut1: 240, cut2: 681, puro: 1 };
+
+  function draw() {
+    const lo = Math.min(state.cut1, state.cut2), hi = Math.max(state.cut1, state.cut2);
+    const delBp = Math.round(hi - lo);
+    const pF = 60, pR = 840;                       // the screening primers, fixed
+    const wt = pR - pF;
+    const b = deletionBands(wt, delBp);
+
+    strandG.innerHTML = strand(pF, lo, "hi") + strand(hi, pR, "hi") +
+      (delBp > 2 ? strand(lo, hi, "lo") : "");
+    primers.innerHTML = primer(pF, 1) + primer(pR, -1);
+    cutters.innerHTML = cutter(hi, true) + cutter(lo, true);
+    bands.innerHTML = band(0, b.viable ? b.deleted : 0, true) + band(1, wt, false);
+    needle.innerHTML = L(needleOf(P, DIAL_AT, DIAL_Z + 9, DIAL_R, 0.125 + 0.75 * clamp(state.puro / 3, 0, 1)), { tone: "lit", free: true });
+
+    const seen = b.resolvable ? 8 : b.viable ? 2 : 0;
+    let out = "";
+    for (let r = 0; r < RACK_ROWS; r++) for (let c = 0; c < RACK_COLS; c++) {
+      const i = r * RACK_COLS + c;
+      if (i < 12) out += colony(c, r, i < seen);
+    }
+    colonies.innerHTML = out;
+
+    readout(FIG, delBp + " bp deleted · " + (b.viable ? b.deleted + " bp vs " + wt + " bp" : "no product"));
+    say("f15-del", delBp + " bp between the cuts");
+    say("f15-wt", wt + " bp wild type");
+    say("f15-cut", b.viable ? b.deleted + " bp deleted" : "none");
+    say("f15-gap", b.viable ? (wt - b.deleted) + " bp apart on the gel" : "—");
+    say("f15-puro-o", fmt(state.puro, 1) + " µg/mL");
+    html("f15-verdict", b.resolvable
+      ? "<p class='ok'>Two bands you can call by eye. This is a plate you can screen in an afternoon.</p>"
+      : "<p>" + b.note + "</p>");
+    say("f15-moved", b.resolvable
+      ? "The two bands are " + (wt - b.deleted) + " bp apart, so a gel sorts the plate and only the " +
+        "positives need sequencing."
+      : b.viable ? "The bands are too close to separate: every colony would still need sequencing."
+      : "The primers now sit inside the deleted region, so an edited allele gives no product at all.");
+    say("f15-addgene", "pMA-SpCas9-g1 is Addgene " + addgeneId(1) + ", g10 is " + addgeneId(10));
+  }
+
+  bind("f15-cut1", (e) => { state.cut1 = Number(e.target.value); draw(); });
+  bind("f15-cut2", (e) => { state.cut2 = Number(e.target.value); draw(); });
+  bind("f15-puro", (e) => { state.puro = Number(e.target.value); draw(); });
+  draw();
+}
+`;
+
+export const F16 = `
+{
+  const FIG = "f16";
+  const fills = part(FIG, "fills"), tubeG = part(FIG, "tube"), floatG = part(FIG, "float"),
+        zyg = part(FIG, "zygotes"), pulseG = part(FIG, "pulses"), needle = part(FIG, "needle");
+  const state = { route: "pn", buffer: 35, donor: 0, volts: 30, gap: 500 };
+
+  function draw() {
+    const pn = state.route === "pn";
+    let duplex, rnp, finalUM, total;
+    if (pn) {
+      duplex = duplexMix(5, 5, state.buffer);
+      rnp = rnpMixMouse(15, duplex.uM, 12.5, 2.5);
+      const inj = injectionMix(30, rnp.cas9UM, state.donor);
+      finalUM = inj.uM; total = inj.totalUl;
+      say("f16-buffer-o", state.buffer + " µL of duplex buffer");
+      say("f16-step", "anneal → load Cas9 → dilute into injection buffer");
+    } else {
+      duplex = duplexMix(5, 5, 0);
+      const ep = epMixMouse(1.3, duplex.uM, 1.1, state.donor);
+      rnp = { cas9UM: ep.cas9UM, duplexUM: ep.duplexUM, ratio: ep.duplexUM / ep.cas9UM };
+      finalUM = ep.cas9UM; total = ep.totalUl;
+      say("f16-buffer-o", "no buffer in the annealing step");
+      say("f16-step", "anneal → mix straight into OptiMEM");
+    }
+
+    fills.innerHTML = [duplex.uM / 60, rnp.cas9UM / 8, finalUM / 6]
+      .map((f, i) => vesselFill(i, clamp(f, 0.04, 1), i === 2)).join("");
+    tubeG.innerHTML = tubeFill(clamp(total / 100, 0.08, 1), true);
+    floatG.innerHTML = ladderFloat(duplex.uM, true);
+    zyg.innerHTML = zygote(pn ? "pn" : "ep", true);
+
+    const field = fieldStrength(state.volts, state.gap);
+    pulseG.innerHTML = pn ? "" : pulses(MOUSE.pulses, clamp(field.vPerCm / 1800, 0.08, 1), true);
+    needle.innerHTML = L(needleOf(P, DIAL_AT, DIAL_Z + 9, DIAL_R, 0.125 + 0.75 * (pn ? 0 : clamp(field.vPerCm / 1800, 0, 1))), { tone: "lit", free: true });
+
+    readout(FIG, (pn ? "injection" : "electroporation") + " · duplex " + fmt(duplex.uM, 1) +
+      " µM · " + fmt(finalUM, 2) + " µM at the embryo");
+    say("f16-duplex", fmt(duplex.uM, 1) + " µM duplex");
+    say("f16-rnp", fmt(rnp.cas9UM, 2) + " µM Cas9");
+    say("f16-ratio", fmt(rnp.ratio, 2) + " : 1 duplex to Cas9");
+    say("f16-final", fmt(finalUM, 2) + " µM at the embryo");
+    say("f16-total", fmt(total, 1) + " µL in all");
+    say("f16-field", pn ? "—" : fmt(field.vPerCm, 0) + " V/cm");
+    say("f16-donor-o", state.donor ? state.donor + " µL of donor" : "no donor");
+    html("f16-note", pn
+      ? "<p>The donor comes out of the buffer's share, so the RNP concentration does not move: the " +
+        "recipe fixes 30 µL of RNP in 100 µL.</p>"
+      : "<p class='ok'>Two square pulses, " + state.volts + " V, " + MOUSE.pulseMs +
+        " ms, " + MOUSE.intervalMs + " ms apart, across a " + state.gap + " µm gap.</p>");
+    say("f16-moved", pn
+      ? "Three dilutions in a row take 100 µM oligos down to about " + fmt(finalUM, 1) +
+        " µM in the needle."
+      : "One dilution, so the same oligos arrive at " + fmt(finalUM, 1) + " µM — and at " +
+        fmt(field.vPerCm, 0) + " V/cm, which is what the embryo actually feels.");
+  }
+
+  bind("f16-route", (e) => { state.route = e.target.value; draw(); });
+  bind("f16-buffer", (e) => { state.buffer = Number(e.target.value); draw(); });
+  bind("f16-donor", (e) => { state.donor = Number(e.target.value); draw(); });
+  bind("f16-gap", (e) => { state.gap = Number(e.target.value); draw(); });
+  draw();
+}
+`;
+
+export const F17 = `
+{
+  const FIG = "f17";
+  const pieces = part(FIG, "pieces"), clamps = part(FIG, "clamps"), marks = part(FIG, "marks"),
+        beamG = part(FIG, "beam"), pans = part(FIG, "pans"), colG = part(FIG, "colonies");
+  const state = { close: 0, junction: TAG.junctionBp, ratio: TAG.neoRatio };
+
+  function draw() {
+    const parts = [{ id: "la", bp: TAG.leftHaBp }, { id: "gfp", bp: TAG.insertBp },
+                   { id: "ra", bp: TAG.rightHaBp }];
+    const f = fusionPcr(parts, state.junction);
+    const joined = state.close >= 0.98;
+    const gapUnits = (1 - state.close) * 16;
+
+    let x = RAIL_X0 + 6, out = "", cl = "";
+    const xs = [];
+    for (let i = 0; i < parts.length; i++) {
+      xs.push(x);
+      out += piece(x, parts[i].bp, i === 1);
+      x += bpToLen(parts[i].bp) + gapUnits - (joined ? bpToLen(state.junction) : 0);
+    }
+    for (let i = 1; i < parts.length; i++) cl += clamp(xs[i], bpToLen(state.junction), joined);
+    pieces.innerHTML = out; clamps.innerHTML = cl;
+
+    marks.innerHTML = gaugeMark(f.sum, "mid", 9) + gaugeMark(f.overlapped, "lit", 13);
+
+    const t = tagTransfection(200, state.ratio);
+    const tilt = clamp((t.neoNg - 100) / 200, -1, 1) * MAX_TILT;
+    beamG.innerHTML = beam(tilt);
+    pans.innerHTML = pan(-1, clamp(t.donorNg / 260, 0.1, 1), true) +
+                     pan(1, clamp(t.neoNg / 260, 0.1, 1), false);
+    colG.innerHTML = colonies(28, Math.max(1, Math.round(28 / (1 + state.ratio))));
+
+    readout(FIG, joined ? "fused · " + f.sum + " bp printed, " + f.overlapped + " bp by overlap"
+                        : "three fragments, " + f.junctions + " junctions to close");
+    say("f17-sum", f.sum + " bp");
+    say("f17-overlap", f.overlapped + " bp");
+    say("f17-shared", f.shared + " bp counted twice");
+    say("f17-book", TAG.fusedBookBp + " bp");
+    say("f17-junction-o", state.junction + " bp per junction");
+    say("f17-ratio-o", state.ratio + " : 1 donor to neo");
+    say("f17-neo", t.neoNg + " ng of neo plasmid");
+    html("f17-rows", parts.map((p, i) =>
+      '<li class="bay"><span class="bay-n">' + p.bp + ' bp</span><span class="bay-k">' +
+      (i === 0 ? "Left homology arm" : i === 1 ? "p2A-copGFP" : "Right homology arm") +
+      '</span><span class="bay-v"></span><span class="bay-l">' +
+      (i === 1 ? "the tag, fused to the arms by its 50-base junctions"
+               : "about 1 kb, inside the 0.5–1 kb the chapter reports works well") + '</li>').join(""));
+    html("f17-verdict", joined
+      ? "<p>The chapter prints " + TAG.fusedBookBp + " bp, which is the three lengths added up. " +
+        "Counting each " + state.junction + "-base junction once instead gives " + f.overlapped +
+        " bp. The two differ by " + f.shared + " bp — worth knowing which you designed before you " +
+        "cut a band out of the gel.</p>"
+      : "<p>Slide the fragments together to close the junctions.</p>");
+    say("f17-moved", joined
+      ? "Two junctions of " + state.junction + " bases, so the two answers are " + f.shared + " bp apart."
+      : "Still open: nothing is shared until the junctions overlap.");
+  }
+
+  bind("f17-close", (e) => { state.close = Number(e.target.value); draw(); });
+  bind("f17-junction", (e) => { state.junction = Number(e.target.value); draw(); });
+  bind("f17-ratio", (e) => { state.ratio = Number(e.target.value); draw(); });
+  draw();
+}
+`;
+
+export const F18 = `
+{
+  const FIG = "f18";
+  const pinsG = part(FIG, "pins"), barG = part(FIG, "bar"),
+        lamps = part(FIG, "lamps"), drumG = part(FIG, "drum");
+  const COUNT = COLS * ROWS;
+  const state = { round: 1, edits: 3, noise: 4 };
+
+  /* One fixed, reproducible plate of clones, so stepping the rounds is repeatable. */
+  function plate() {
+    let seed = 20170304;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    const out = [];
+    for (let i = 0; i < COUNT; i++) {
+      const n = (rnd() + rnd() + rnd() - 1.5) * (state.noise / 100) * 2;
+      out.push({ id: "c" + i, ratio: 1 + n, copies: 400 + Math.round(rnd() * 600) });
+    }
+    // the edited clones, spread through the plate rather than bunched
+    const picks = [];
+    for (let j = 0; j < state.edits; j++) picks.push(3 + Math.floor(j * COUNT / Math.max(1, state.edits)));
+    for (const p of picks) if (out[p]) out[p].ratio = 1.85 + (rnd() - 0.5) * 0.25;
+    if (out[COUNT - 2]) { out[COUNT - 2].ratio = Infinity; }
+    if (out[5]) { out[5].copies = 18; }
+    return out;
+  }
+
+  function draw() {
+    const clones = plate();
+    const r = lowa(clones);
+    const rounds = r.rounds.length;
+    const step = clamp(Math.round(state.round), 1, Math.max(1, rounds));
+
+    // replay the iteration up to the chosen round
+    let live = clones.filter((c) => c.copies >= LIVESTOCK.standardFloor && isFinite(c.ratio));
+    const removed = new Set();
+    let limit = NaN;
+    for (let i = 0; i < step && live.length > 1; i++) {
+      const vals = live.map((c) => c.ratio);
+      const m = meanOf(vals), s = sdOf(vals);
+      limit = m + LIVESTOCK.sdMultiple * s;
+      const above = live.filter((c) => c.ratio > limit);
+      if (i === step - 1) break;
+      above.forEach((c) => removed.add(c.id));
+      live = live.filter((c) => c.ratio <= limit);
+    }
+    const over = live.filter((c) => c.ratio > limit);
+
+    pinsG.innerHTML = clones.map((c, i) => {
+      if (!isFinite(c.ratio)) return pin(i, RATIO_MAX, "out");
+      if (c.copies < LIVESTOCK.standardFloor) return pin(i, c.ratio, "dim");
+      if (removed.has(c.id)) return pin(i, c.ratio, "out");
+      return pin(i, c.ratio, over.includes(c) ? "out" : "on");
+    }).join("");
+    barG.innerHTML = bar(isFinite(limit) ? limit : RATIO_MAX);
+    drumG.innerHTML = drumMark(step / Math.max(2, rounds + 1));
+    lamps.innerHTML = refLamp(0, r.monoallelic.length > 0) +
+                      refLamp(1, r.monoallelic.length > 0 && state.noise <= 8);
+
+    const called = removed.size + over.length;
+    readout(FIG, "round " + step + " of " + rounds + " · limit " + fmt(limit, 3) +
+      " · " + called + " lifted out");
+    say("f18-round-o", "round " + step + " of " + rounds);
+    say("f18-limit", fmt(limit, 3));
+    say("f18-called", called + " of " + COUNT);
+    say("f18-biallelic", r.biallelic.length + " with no target copies");
+    say("f18-lowcopy", r.lowCopy.length + " under " + LIVESTOCK.standardFloor + " copies");
+    say("f18-final", r.monoallelic.length + " mono-allelic at convergence");
+    say("f18-edits-o", state.edits + " clones edited on one allele");
+    say("f18-noise-o", "±" + state.noise + "% assay spread");
+
+    html("f18-rounds", r.rounds.map((q) =>
+      '<li class="bay"><span class="bay-n">' + q.round + '</span><span class="bay-k">' + q.n +
+      ' clones</span><span class="bay-v">' + fmt(q.limit, 3) + '</span><span class="bay-l">' +
+      (q.removed ? q.removed + " lifted out" : "nobody lifted out — the iteration has settled") +
+      '</li>').join(""));
+    html("f18-verdict", r.monoallelic.length >= state.edits
+      ? "<p class='ok'>The iteration found every edited clone.</p>"
+      : "<p>The limit never came down far enough to catch " +
+        (state.edits - r.monoallelic.length) + " of them: with this much spread, or this many edits, " +
+        "the outliers inflate the standard deviation that is meant to find them.</p>");
+    say("f18-moved", step < rounds
+      ? "Lift out what stands over the bar, recompute from what is left, and the bar drops again."
+      : "This pass removed nobody, so the limit has settled and the clones still standing over it " +
+        "are the answer.");
+  }
+
+  bind("f18-round", (e) => { state.round = Number(e.target.value); draw(); });
+  bind("f18-edits", (e) => { state.edits = Number(e.target.value); draw(); });
+  bind("f18-noise", (e) => { state.noise = Number(e.target.value); draw(); });
+  draw();
+}
+`;

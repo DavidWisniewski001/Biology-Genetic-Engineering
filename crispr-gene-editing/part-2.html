@@ -1821,6 +1821,7 @@ function cCheckPlate(wellsPerCondition) {
 
 
 
+
 /* ---------------------------------------------------------------
    7. Choosing a detection method — Ch. 2, Sects. 2-8, pp. 17-20.
    The chapter reviews seven ways to read CRISPR's footprints and
@@ -2136,6 +2137,251 @@ function optikoVerdict({ locus, cas9Int, sgrnaInt, backbone }) {
     text: 'Both AAVS1 alleles correctly targeted, no locus band, no backbone. A clean OPTiKO clone.' };
 }
 const OPTIKO_ON_TARGET = 90;        // the chapter's optimised recombination efficiency, in percent
+
+/* ============================================================
+   Part IV — chapters 13 to 17
+   ============================================================ */
+
+/* --- Ch 13, targeted integration in CHO cells ---------------- */
+
+// A pmol of double-stranded DNA weighs about 650 Da per base pair.
+const DA_PER_BP = 650;
+
+const HA_BP = 750;                 // Ch. 13, Subheading 3.3: ~750 bp each side
+const DONOR_BRICKS = [
+  { id: "backbone", label: "Donor plasmid backbone", bp: 3200, note: "carries the FACS counter-selection marker" },
+  { id: "ha5", label: "5′ homology arm", bp: HA_BP, note: "~750 bp upstream of the cut" },
+  { id: "cassette", label: "Expression cassette with the GOI", bp: 2400, note: "the gene you are putting in" },
+  { id: "resistance", label: "Drug resistance cassette", bp: 1700, note: "e.g. NeoR, for G418 selection" },
+  { id: "ha3", label: "3′ homology arm", bp: HA_BP, note: "~750 bp downstream of the cut" }
+];
+const SGRNA_BACKBONE_KB = 4.2;     // the band to cut out of the gel
+const TRANSFECT_UG = 3.75;         // total DNA per well, 1:1:1 Cas9 : sgRNA : donor
+const SELECTION_UG_ML = { g418: 500, hygromycin: 600 };
+const CHO_SEED = { dayBefore: 7e5, onDay: 1e6, passage: 3e5, afterSelection: [5e5, 10e5] };
+
+// Mass of DNA needed for a given molar amount of a fragment of this length.
+function brickMass(bp, pmol) { return pmol * bp * DA_PER_BP / 1000; }   // ng
+
+// Equimolar USER assembly: every brick at the same pmol, so longer bricks take more ng.
+function userMix(bricks, pmol, concNgPerUl) {
+  const rows = bricks.map((b) => {
+    const ng = brickMass(b.bp, pmol);
+    return { ...b, pmol, ng, ul: concNgPerUl > 0 ? ng / concNgPerUl : Infinity };
+  });
+  const ng = rows.reduce((s, r) => s + r.ng, 0);
+  const ul = rows.reduce((s, r) => s + r.ul, 0);
+  return { rows, ng, ul, bp: rows.reduce((s, r) => s + r.bp, 0) };
+}
+
+// The donor's two arms decide where it can recombine; the amplicon spans both.
+function armSpan(armBp) {
+  return { armBp, upstream: -armBp, downstream: armBp, ampliconBp: armBp * 2 };
+}
+
+// 3.75 µg split 1:1:1, then turned into microlitres at the measured concentration.
+function transfectionSplit(totalUg, parts, concNgPerUl) {
+  const sum = parts.reduce((s, p) => s + p.share, 0);
+  const rows = parts.map((p) => {
+    const ug = totalUg * p.share / sum;
+    return { ...p, ug, ng: ug * 1000, ul: concNgPerUl > 0 ? ug * 1000 / concNgPerUl : Infinity };
+  });
+  return { rows, totalUg, ul: rows.reduce((s, r) => s + r.ul, 0) };
+}
+
+/* --- Ch 14, gene deletion with a pair of guides -------------- */
+
+const PUROMYCIN_UG_ML = 1;         // Note 12: 1 µg/mL suits most cell types
+const GOLDEN_GATE = { cycles: 10, positiveRate: 95 };   // Note 8
+const ADDGENE_PMA = { first: 80784, last: 80793, guides: 10 };   // Table 1
+const BRCA2_EXAMPLE = { gene: "BRCA2 exon 20", deletedBp: 441, deletedProductBp: 183 };
+
+function addgeneId(guideNumber) {
+  if (guideNumber < 1 || guideNumber > ADDGENE_PMA.guides) return null;
+  return ADDGENE_PMA.first + guideNumber - 1;
+}
+
+// Two cuts take out the piece between them; the screening PCR shrinks by that much.
+function deletionBands(wtProductBp, deletedBp) {
+  const deleted = wtProductBp - deletedBp;
+  return {
+    wt: wtProductBp,
+    deleted,
+    deletedBp,
+    gap: deletedBp,
+    resolvable: deletedBp >= 20 && deleted >= 80,
+    viable: deleted > 0,
+    note: deleted <= 0 ? "the deletion is larger than the product, so pick primers further out"
+      : deletedBp < 20 ? "under 20 bp the two bands run too close to call on a gel"
+      : deleted < 80 ? "the deleted product is too short to amplify and size reliably" : ""
+  };
+}
+
+// A deletion needs both guides to cut in the same cell.
+function pairedCutChance(a, b) { return a / 100 * (b / 100) * 100; }
+
+/* --- Ch 15, genome editing in mice --------------------------- */
+
+const MOUSE = {
+  oligoUM: 100,                   // crRNA and tracrRNA are both dissolved to 100 µM
+  cas9UM: 61,                     // IDT Cas9 protein
+  pulses: 2, volts: 30, pulseMs: 3, intervalMs: 100,   // Subheading 3.3, step 9
+  gapUm: 500,                     // Fig. 1: the electrode gap is 500 µm
+  donor: {
+    ssOligoInjection: [5, 20],    // ng/µL, Note 9
+    plasmidInjection: 50,         // ng/µL supercoiled, Note 9
+    ssOligoEp: [500, 1000],       // ng/µL (0.5–1 µg/µL), Note 11
+    longSsEp: [5, 20]             // ng/µL, Note 11
+  },
+  microhomologyBases: 50          // Note 4
+};
+
+// Step 1: anneal the two oligos into a duplex. Mixing dilutes them.
+function duplexMix(crUl, tracrUl, bufferUl, oligoUM = MOUSE.oligoUM) {
+  const total = crUl + tracrUl + bufferUl;
+  return { total, uM: total > 0 ? crUl * oligoUM / total : 0, crUl, tracrUl, bufferUl };
+}
+
+// Step 3: load the duplex onto Cas9. Both come down by the same dilution.
+function rnpMixMouse(duplexUl, duplexUM, bufferUl, cas9Ul, cas9UM = MOUSE.cas9UM) {
+  const total = duplexUl + bufferUl + cas9Ul;
+  const duplex = total > 0 ? duplexUl * duplexUM / total : 0;
+  const cas9 = total > 0 ? cas9Ul * cas9UM / total : 0;
+  return { total, duplexUM: duplex, cas9UM: cas9, ratio: cas9 > 0 ? duplex / cas9 : Infinity };
+}
+
+// Step 4: the injection mix is the RNP diluted into pronucleus buffer, with room for donor.
+function injectionMix(rnpUl, rnpUM, donorUl, totalUl = 100) {
+  const buffer = totalUl - rnpUl - donorUl;
+  return {
+    totalUl, rnpUl, donorUl, bufferUl: buffer,
+    uM: totalUl > 0 ? rnpUl * rnpUM / totalUl : 0,
+    ok: buffer >= 0
+  };
+}
+
+// The electroporation route mixes straight into OptiMEM, so it skips a dilution step.
+function epMixMouse(duplexUl, duplexUM, cas9Ul, donorUl, totalUl = 16, cas9UM = MOUSE.cas9UM) {
+  const optimem = totalUl - duplexUl - cas9Ul - donorUl;
+  return {
+    totalUl, optimemUl: optimem, donorUl,
+    duplexUM: totalUl > 0 ? duplexUl * duplexUM / totalUl : 0,
+    cas9UM: totalUl > 0 ? cas9Ul * cas9UM / totalUl : 0,
+    ok: optimem >= 0
+  };
+}
+
+// Field strength is what the embryo feels, not the voltage on the dial.
+function fieldStrength(volts, gapUm) {
+  const gapCm = gapUm / 10000;
+  return { vPerCm: gapCm > 0 ? volts / gapCm : Infinity, gapUm, volts };
+}
+
+/* --- Ch 16, gene tagging by fusion PCR ----------------------- */
+
+const TAG = {
+  leftHaBp: 1097, rightHaBp: 1022, insertBp: 804,
+  fusedBookBp: 2923,                 // the length the chapter prints
+  junctionBp: 50,                    // 50 bp of shared sequence at each junction
+  activityAmpliconBp: 821,
+  colonyAmpliconBp: 287,
+  haRangeKb: [0.5, 1], haIdealKb: [1, 2],
+  g418UgMl: 800,                     // for PK15 cells
+  neoRatio: 4,                       // donor : neo plasmid is usually 4:1
+  seedPerDish: 1000, dishes: [3, 5],
+  dieDays: [6, 8], pickDays: [12, 14],
+  confluence: [50, 70]
+};
+
+// Three fragments with shared junctions. Count the shared bases once, not twice.
+function fusionPcr(parts, junctionBp) {
+  const sum = parts.reduce((s, p) => s + p.bp, 0);
+  const junctions = Math.max(0, parts.length - 1);
+  return {
+    parts, sum, junctions, junctionBp,
+    overlapped: sum - junctions * junctionBp,
+    shared: junctions * junctionBp
+  };
+}
+
+// The chapter's own transfection table, as a ratio you can change.
+function tagTransfection(donorNg, neoRatio) {
+  const neoNg = neoRatio > 0 ? donorNg / neoRatio : 0;
+  return { donorNg, guideNg: donorNg, neoNg, totalNg: donorNg * 2 + neoNg, ratio: neoRatio };
+}
+
+// Whether the PAM in the arm has to be mutated, as in chapter 11's rule.
+function tagPamCheck(pamInArm, silent) {
+  return { mustMutate: pamInArm, done: silent, risk: pamInArm && !silent };
+}
+
+/* --- Ch 17, LOWA in cattle and pig primary cells ------------- */
+
+const LIVESTOCK = {
+  nucleofection: [80, 90],        // % efficiency, Note 3
+  gRnaEfficacy: [1, 40],          // %, Note 12 — "between <1 and 40%"
+  seedPerCm2: [1.5e4, 2.0e4],
+  perDish100mm: 1e6,
+  perNucleofection: 5e5,
+  clones: 40, standardFloor: 40,  // 40 clones; standard curve down to 40 copies/µL
+  sdMultiple: 2,                  // exclusion limit = mean + 2 × SD
+  plates: 3                       // one target qPCR, two reference qPCRs
+};
+
+const meanOf = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+const sdOf = (a) => {
+  if (a.length < 2) return 0;
+  const m = meanOf(a);
+  return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1));
+};
+
+/* The chapter's iterative loss-of-wild-type-allele call.
+   Clones with too few copies, or an infinite ratio, go out first. Then the limit is
+   mean + 2 SD of what is left, anything above it goes out, and the limit is recomputed
+   until a round removes nobody. What was removed by the limit is the answer. */
+function lowa(clones, opts = {}) {
+  const floor = opts.minCopies ?? LIVESTOCK.standardFloor;
+  const k = opts.sdMultiple ?? LIVESTOCK.sdMultiple;
+  const maxRounds = opts.maxRounds ?? 20;
+
+  const lowCopy = [], biallelic = [], pool = [];
+  for (const c of clones) {
+    if (c.copies !== undefined && c.copies < floor) lowCopy.push(c);
+    else if (!Number.isFinite(c.ratio)) biallelic.push(c);
+    else pool.push(c);
+  }
+
+  let live = pool.slice();
+  const rounds = [];
+  let flagged = [];
+  for (let i = 0; i < maxRounds; i++) {
+    if (live.length < 2) break;
+    const vals = live.map((c) => c.ratio);
+    const m = meanOf(vals), s = sdOf(vals), limit = m + k * s;
+    const above = live.filter((c) => c.ratio > limit);
+    rounds.push({ round: i + 1, n: live.length, mean: m, sd: s, limit, removed: above.length });
+    if (above.length === 0) break;
+    flagged = flagged.concat(above);
+    live = live.filter((c) => c.ratio <= limit);
+  }
+
+  return {
+    rounds,
+    limit: rounds.length ? rounds[rounds.length - 1].limit : NaN,
+    biallelic, lowCopy,
+    monoallelic: flagged,
+    wildType: live,
+    converged: rounds.length > 0 && rounds[rounds.length - 1].removed === 0
+  };
+}
+
+// A clone only counts as mono-allelic when BOTH reference qPCRs put it over the limit.
+function lowaBoth(ref1, ref2) {
+  const a = new Set(lowa(ref1).monoallelic.map((c) => c.id));
+  const b = new Set(lowa(ref2).monoallelic.map((c) => c.id));
+  const both = [...a].filter((id) => b.has(id));
+  return { ref1: [...a], ref2: [...b], both, oneOnly: [...a, ...b].filter((id) => !both.includes(id)) };
+}
 
 
 /* ---------- storage, kept deliberately forgiving ---------- */

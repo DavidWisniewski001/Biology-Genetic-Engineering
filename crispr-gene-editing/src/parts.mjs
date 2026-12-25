@@ -2,12 +2,15 @@
 import { en as T } from "./content.mjs";
 import { en2 as T2 } from "./content2.mjs";
 import { en3 as T3 } from "./content3.mjs";
+import { en4 as T4 } from "./content4.mjs";
 import { IDAA_TABLE } from "./models.mjs";
 import * as F1 from "./fig1.mjs"; import * as F2 from "./fig2.mjs"; import * as F3 from "./fig3.mjs";
 import * as F4 from "./fig4.mjs"; import * as F5 from "./fig5.mjs"; import * as F6 from "./fig6.mjs"; import * as F7 from "./fig7.mjs";
 import * as F8 from "./fig8.mjs"; import * as F9 from "./fig9.mjs"; import * as F10 from "./fig10.mjs";
 import * as F11 from "./fig11.mjs"; import * as F12 from "./fig12.mjs"; import * as F13 from "./fig13.mjs";
-import { RRPHC_STAGES, T7E1_EXAMPLES, IPSC_WORKFLOW } from "./models.mjs";
+import * as F14 from "./fig14.mjs"; import * as F15 from "./fig15.mjs"; import * as F16 from "./fig16.mjs";
+import * as F17 from "./fig17.mjs"; import * as F18 from "./fig18.mjs";
+import { RRPHC_STAGES, T7E1_EXAMPLES, IPSC_WORKFLOW, DONOR_BRICKS, TAG } from "./models.mjs";
 import { slider, choice, readoutRow, q, timeline } from "./ui.mjs";
 
 /* ---------------- Part I ---------------- */
@@ -506,6 +509,213 @@ const ch12 = {
   qids: ["q13a", "q13b"]
 };
 
+
+/* ---------------- Part IV ---------------- */
+const ch13 = {
+  id: "f14", chapter: 13, t: T4.f14, svg: F14.build(),
+  drag: { x: "f14-pmol", y: "f14-conc", label: "the moles and the concentration" },
+  dragLabel: "the moles of each brick sideways and the concentration up and down",
+  guideLine: `Your guide — <span data-guide-nuc></span> cutting <span data-guide-cut></span> — is what the ` +
+    `two homology arms are drawn around: about 750 bp either side of that cut.`,
+  keys: [
+    { mark: "lit", label: "The plasmid backbone, the longest brick" },
+    { mark: "raised", label: "The donor vessel, and the hangers that read the mass" }
+  ],
+  controls:
+    slider({ id: "f14-pmol", sym: "n", label: "moles of each brick", unit: "pmol", min: 0.02, max: 0.4,
+      step: 0.02, value: 0.1, display: "0.10 pmol per brick" }) +
+    slider({ id: "f14-conc", sym: "c", label: "concentration of the purified bricks", unit: "ng/µL",
+      min: 10, max: 150, step: 5, value: 50, display: "50 ng/µL" }),
+  readouts: readoutRow([
+    ["Each brick", "f14-pmol-o"], ["At", "f14-conc-o"], ["Total DNA", "f14-mass"],
+    ["Volume of bricks", "f14-vol"], ["Per plasmid", "f14-each"], ["Transfection volume", "f14-tvol"]
+  ]) + `<div class="sub" id="f14-warn"></div>
+        <div class="sub"><h4>The five bricks of the donor</h4><ul class="bays" id="f14-rows"></ul></div>`,
+  work: `<ol class="steps">
+      <li>Amplify each brick with primers carrying a USER linker, and measure what you purified.</li>
+      <li>Pick a molar amount for the reaction and convert it to mass for each brick:
+          ng ≈ pmol × bp × 0.65.</li>
+      <li>Divide by each brick's concentration to get the volume to pipette.</li>
+      <li>Transfect 3.75 µg of DNA in a 1:1:1 ratio by weight, then select.</li>
+    </ol>`,
+  questions: [
+    q.number("q14a", "At 0.1 pmol each, how much more mass does the 3200 bp backbone take than a " +
+      "750 bp homology arm?", {
+      answer: 4.27, tol: 0.25, unit: "times", placeholder: "e.g. 3",
+      why: "3200 ÷ 750 = 4.27. Mass scales with length at a fixed molar amount, so the ratio of the " +
+           "masses is just the ratio of the lengths."
+    }),
+    q.choice("q14b", T4.f14.checkQ, T4.f14.checkOptions)
+  ],
+  qids: ["q14a", "q14b"]
+};
+
+const ch14 = {
+  id: "f15", chapter: 14, t: T4.f15, svg: F15.build(),
+  drag: { x: "f15-cut2", y: "f15-puro", label: "the second cut and the drug" },
+  dragLabel: "the second cutter sideways and the puromycin up and down",
+  keys: [
+    { mark: "lit", label: "The cutters, the deleted band, and the colonies that carry it" },
+    { mark: "raised", label: "The piece of strand that the pair of guides removes" }
+  ],
+  controls:
+    slider({ id: "f15-cut1", sym: "cut 1", label: "where the first guide cuts", unit: "bp",
+      min: 100, max: 440, step: 10, value: 240, display: "240 bp" }) +
+    slider({ id: "f15-cut2", sym: "cut 2", label: "where the second guide cuts", unit: "bp",
+      min: 250, max: 820, step: 1, value: 681, display: "681 bp" }) +
+    slider({ id: "f15-puro", sym: "puro", label: "puromycin", unit: "µg/mL", min: 0, max: 3,
+      step: 0.5, value: 1, display: "1.0 µg/mL" }),
+  readouts: readoutRow([
+    ["Deletion", "f15-del"], ["Wild-type product", "f15-wt"], ["Deleted product", "f15-cut"],
+    ["Band separation", "f15-gap"], ["Puromycin", "f15-puro-o"], ["Vectors", "f15-addgene"]
+  ]) + `<div class="sub" id="f15-verdict"></div>`,
+  work: `<ol class="steps">
+      <li>Design two guides either side of the region you want gone, and clone each into its own
+          all-in-one vector.</li>
+      <li>Put the screening primers outside both cut sites, so the same pair reports either allele.</li>
+      <li>Transfect, pulse puromycin for two to three days, then take it off and pick single cells.</li>
+      <li>Screen by PCR: wild type at the full length, the deletion shorter by the distance between
+          the cuts.</li>
+    </ol>`,
+  questions: [
+    q.choice("q15a", T4.f15.checkQ, T4.f15.checkOptions),
+    q.number("q15b", "The chapter's deleted product is 183 bp and the deletion is 441 bp. What does the " +
+      "wild-type product run at?", {
+      answer: 624, tol: 1, unit: "bp", placeholder: "e.g. 400",
+      why: "183 + 441. The primers do not move, so the wild-type product carries everything the two " +
+           "cuts took out."
+    })
+  ],
+  qids: ["q15a", "q15b"]
+};
+
+const ch15 = {
+  id: "f16", chapter: 15, t: T4.f16, svg: F16.build(),
+  drag: { x: "f16-buffer", y: "f16-donor", label: "the buffer and the donor" },
+  dragLabel: "the annealing buffer sideways and the donor volume up and down",
+  keys: [
+    { mark: "lit", label: "The zygote, the mix reaching it, and the pulses" },
+    { mark: "raised", label: "The ladder float, reading the duplex concentration" }
+  ],
+  controls:
+    choice({ id: "f16-route", sym: "route", label: "how the mix gets in", value: "pn",
+      options: [["pn", "pronucleus injection"], ["ep", "electroporation of the intact zygote"]] }) +
+    slider({ id: "f16-buffer", sym: "buffer", label: "duplex buffer in the annealing step", unit: "µL",
+      min: 0, max: 60, step: 5, value: 35, display: "35 µL" }) +
+    slider({ id: "f16-donor", sym: "donor", label: "donor DNA added", unit: "µL", min: 0, max: 20,
+      step: 2, value: 0, display: "none" }) +
+    slider({ id: "f16-gap", sym: "gap", label: "electrode gap", unit: "µm", min: 100, max: 800,
+      step: 50, value: 500, display: "500 µm" }),
+  readouts: readoutRow([
+    ["Duplex", "f16-duplex"], ["RNP", "f16-rnp"], ["Duplex : Cas9", "f16-ratio"],
+    ["At the embryo", "f16-final"], ["Mix volume", "f16-total"], ["Field", "f16-field"]
+  ]) + `<div class="sub" id="f16-note"></div><div class="sub" id="f16-step"></div>`,
+  work: `<ol class="steps">
+      <li>Anneal equal volumes of crRNA and tracrRNA, both at 100 µM. How much buffer you add here
+          sets everything downstream.</li>
+      <li>Load the duplex onto Cas9 protein and let it complex for 15 minutes.</li>
+      <li>For injection, dilute 30 µL of that into 100 µL of pronucleus buffer, taking the donor's
+          volume out of the buffer's share.</li>
+      <li>For electroporation, mix the duplex and Cas9 straight into OptiMEM — one dilution instead
+          of three — and pulse across the gap.</li>
+    </ol>`,
+  questions: [
+    q.choice("q16a", T4.f16.checkQ, T4.f16.checkOptions),
+    q.number("q16b", "Thirty volts across the chapter's 500 µm electrode gap. What field does the " +
+      "zygote see?", {
+      answer: 600, tol: 5, unit: "V/cm", placeholder: "e.g. 300",
+      why: "500 µm is 0.05 cm, and 30 ÷ 0.05 = 600 V/cm. The same 30 V across the 0.1 mm cuvette of " +
+           "Note 6 would be 3000 V/cm — five times as much, from the same number on the dial."
+    })
+  ],
+  qids: ["q16a", "q16b"]
+};
+
+const ch16 = {
+  id: "f17", chapter: 16, t: T4.f17, svg: F17.build(),
+  drag: { x: "f17-close", y: "f17-junction", label: "closing the junctions" },
+  dragLabel: "the fragments together sideways and the junction length up and down",
+  keys: [
+    { mark: "lit", label: "The tag, the closed clamps, and the overlap-counted length" },
+    { mark: "raised", label: "The balance, setting donor against neo plasmid" }
+  ],
+  controls:
+    slider({ id: "f17-close", sym: "fuse", label: "slide the fragments together", min: 0, max: 1,
+      step: 0.02, value: 0, display: "open" }) +
+    slider({ id: "f17-junction", sym: "junction", label: "shared sequence at each join", unit: "bp",
+      min: 20, max: 80, step: 5, value: 50, display: "50 bp" }) +
+    slider({ id: "f17-ratio", sym: "ratio", label: "donor to neo plasmid", min: 1, max: 8, step: 1,
+      value: 4, display: "4 : 1" }),
+  readouts: readoutRow([
+    ["Lengths added", "f17-sum"], ["Counting overlap once", "f17-overlap"],
+    ["Shared sequence", "f17-shared"], ["The chapter prints", "f17-book"],
+    ["Junction", "f17-junction-o"], ["Neo plasmid", "f17-neo"]
+  ]) + `<div class="sub" id="f17-verdict"></div>
+        <div class="sub"><h4>The three fragments</h4><ul class="bays" id="f17-rows"></ul></div>`,
+  work: `<ol class="steps">
+      <li>Amplify each homology arm in two rounds, adding 50 bases of the neighbouring fragment to
+          the junction end.</li>
+      <li>Amplify the tag with a long forward primer that carries the p2A sequence.</li>
+      <li>Fuse all three in one PCR, gel purify and clone into a blunt vector.</li>
+      <li>Co-transfect with the guide and a neo plasmid, select with G418 and pick colonies.</li>
+    </ol>`,
+  questions: [
+    q.number("q17a", "Three fragments of 1097, 804 and 1022 bp, with 50 bases shared at each junction. " +
+      "How long is the fused product if each shared stretch is counted once?", {
+      answer: 2823, tol: 2, unit: "bp", placeholder: "e.g. 2900",
+      why: "2923 − 100. Three fragments leave two junctions, and 50 shared bases at each is 100 bases " +
+           "that would otherwise be counted twice. The chapter prints 2923, the plain sum."
+    }),
+    q.choice("q17b", T4.f17.checkQ, T4.f17.checkOptions)
+  ],
+  qids: ["q17a", "q17b"]
+};
+
+const ch17 = {
+  id: "f18", chapter: 17, t: T4.f18, svg: F18.build(),
+  drag: { x: "f18-round", y: "f18-noise", label: "the round and the assay spread" },
+  dragLabel: "the round sideways and the assay spread up and down",
+  keys: [
+    { mark: "lit", label: "The bar, and the pins lifted out above it" },
+    { mark: "raised", label: "Clones set aside for too few copies" }
+  ],
+  controls:
+    slider({ id: "f18-round", sym: "round", label: "iteration", min: 1, max: 6, step: 1, value: 1,
+      display: "round 1" }) +
+    slider({ id: "f18-edits", sym: "edits", label: "clones edited on one allele", min: 0, max: 10,
+      step: 1, value: 3, display: "3 clones" }) +
+    slider({ id: "f18-noise", sym: "spread", label: "spread of the qPCR", unit: "%", min: 1, max: 20,
+      step: 1, value: 4, display: "±4%" }),
+  readouts: readoutRow([
+    ["Round", "f18-round-o"], ["Exclusion limit", "f18-limit"], ["Lifted out so far", "f18-called"],
+    ["Both alleles gone", "f18-biallelic"], ["Too few copies", "f18-lowcopy"],
+    ["At convergence", "f18-final"]
+  ]) + `<div class="sub" id="f18-verdict"></div>
+        <div class="sub"><h4>The iteration</h4><ul class="bays" id="f18-rounds"></ul></div>`,
+  work: `<ol class="steps">
+      <li>Run three qPCRs on every clone: one at the target site, two at reference sites.</li>
+      <li>Set aside clones with too few copies to trust, and those whose ratio runs to infinity —
+          they have lost both alleles.</li>
+      <li>Take the mean and standard deviation of what is left and draw the limit at mean + 2 SD.</li>
+      <li>Lift out everything above it, recompute, and repeat until a pass removes nobody. Call a
+          clone only if both references put it over.</li>
+    </ol>`,
+  questions: [
+    q.choice("q18a", T4.f18.checkQ, T4.f18.checkOptions),
+    q.rank("q18b", "Order these clones from most to least likely to carry an edit on exactly one allele.", {
+      items: [["mono", "Ratio of 2.0, over the final limit on both references"],
+              ["one", "Ratio of 2.0, over the limit on one reference only"],
+              ["wt", "Ratio of 1.0, under the limit on both"],
+              ["bi", "No target copies at all, so the ratio runs to infinity"]],
+      order: ["mono", "one", "wt", "bi"],
+      why: "A clone with no target copies lost both alleles, not one, so it is last rather than first " +
+           "however extreme its ratio looks. Agreement between the two references is what separates " +
+           "the first two."
+    })
+  ],
+  qids: ["q18a", "q18b"]
+};
+
 /* ---------------- the five parts ---------------- */
 export const PARTS = [
   {
@@ -565,7 +775,14 @@ export const PARTS = [
     chapterList: "Chapters 13–17 · CHO integration · gene deletion · mice · gene tagging · cattle and pig",
     search: "Part IV of an interactive CRISPR lesson: targeted integration in CHO cells, rapid gene deletion, " +
       "genome editing in mouse zygotes, gene tagging, and primary cells of cattle and pig.",
-    sections: [], sources: []
+    sections: [ch13, ch14, ch15, ch16, ch17],
+    sources: [
+      "Sergeeva D, Camacho-Zaragoza JM, Lee JS, Kildegaard HF. <em>CRISPR/Cas9 as a Genome Editing Tool for Targeted Gene Integration in CHO Cells</em>. Ch. 13, pp. 213–232.",
+      "Zhou Y, Zhang Y, Luo Y. <em>Rapid Generation of Gene Deletion Cells Using CRISPR/Cas9</em>. Ch. 14, pp. 233–246.",
+      "Hansen LA, Füchtbauer E-M. <em>Genome Editing in Mice</em>. Ch. 15, pp. 247–252.",
+      "Xiang X, Li C, Chen X, Dou H, Li Y, Zhang X, Luo Y. <em>CRISPR/Cas9-Mediated Gene Tagging: A Step-by-Step Protocol</em>. Ch. 16, pp. 253–268.",
+      "Vochozkova P, Simmet K, Jemiller E-M, Wünsch A, Kurome M, Kessler B, Kemter E, Bähr A, Klymiuk N. <em>Gene Editing in Primary Cells of Cattle and Pig</em>. Ch. 17, pp. 269–288."
+    ]
   },
   {
     roman: "V", short: "Therapy and screens",

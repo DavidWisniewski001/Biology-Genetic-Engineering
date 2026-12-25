@@ -46,6 +46,16 @@ The lesson is in five parts, one page each, with a contents page that tracks you
 
 ![The colony picking bench](images/picking-bench.png)
 
+### Part IV
+
+13. **Putting a gene somewhere you chose** (Ch. 13) — five DNA bricks in cradles, each as long as its fragment, under an equimolar beam. Equal moles is not equal volume: the 3.2 kb backbone takes about four times the mass of a 750 bp homology arm.
+14. **Making a knockout you can genotype in an afternoon** (Ch. 14) — two cutters over one strand. The chapter's 441 bp deletion leaves a 183 bp product against a 624 bp wild type; shrink the deletion below about 20 bp and the bands stop being callable.
+15. **Editing before there is anything to select** (Ch. 15) — one mix, two routes into a one-cell embryo. The same oligos reach 11.1 µM one way and 50 µM the other, purely from how many times the recipe dilutes. The dial reads volts; the embryo feels 600 V/cm.
+16. **A donor vector without the cloning** (Ch. 16) — three PCR products sliding together with a clamp over each 50-base junction. The chapter prints 2923 bp, the plain sum; counting the shared junctions once gives 2823 bp.
+17. **Finding the clone that lost one allele** (Ch. 17) — forty pins standing at their copy-number ratios under a bar at mean + 2 SD. Lift out what stands over it, recompute, repeat. With too few clones the outliers inflate the limit meant to catch them.
+
+![The LOWA exclusion board](images/lowa-board.png)
+
 ## How it is built
 
 - `src/` holds the build. `node src/site.mjs` writes `index.html` and the part pages.

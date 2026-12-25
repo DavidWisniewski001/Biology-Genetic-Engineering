@@ -4,6 +4,15 @@ function ok(name, cond, extra) {
   if (cond) { pass++; console.log('  PASS ' + name + (extra ? '  ' + extra : '')); }
   else { fail++; console.log('  FAIL ' + name + (extra ? '  ' + extra : '')); }
 }
+const group = (t) => console.log('\n== ' + t + ' ==');
+const is = (name, got, want) => ok(name, got === want, 'got ' + got + ', want ' + want);
+const near = (name, got, want, tol) => ok(name, Math.abs(got - want) <= tol, 'got ' + got + ', want ' + want);
+const {
+  DONOR_BRICKS, HA_BP, SELECTION_UG_ML, TRANSFECT_UG, userMix, armSpan, transfectionSplit,
+  BRCA2_EXAMPLE, deletionBands, addgeneId, pairedCutChance, PUROMYCIN_UG_ML,
+  MOUSE, duplexMix, rnpMixMouse, injectionMix, epMixMouse, fieldStrength,
+  TAG, fusionPcr, tagTransfection, tagPamCheck, LIVESTOCK, lowa, lowaBoth
+} = M;
 
 console.log('\n== Ch.1 nuclease geometry (Table 1, pp. 4-5) ==');
 const seq = 'ATGCCGAGAGTGATCCCGGAGGTTTCGAGAAGTCATCTAATAAGGCCACTGTTAGGCACTGACAATTCCGTGGTCCATGGCTGCTCGCAAGG';
@@ -351,6 +360,177 @@ console.log('\n== Ch.12 reading an OPTiKO genotype, Figs. 3-4, pp. 185-212 ==');
   ok('neither transgene: not an OPTiKO clone', none.klass === 'untargeted' && !none.usable);
   ok('the chapter optimised on-target recombination above 90%', M.OPTIKO_ON_TARGET === 90);
 }
+
+
+/* ---------- Part IV: chapters 13 to 17 ---------- */
+
+group("Ch 13 — targeted integration in CHO cells");
+
+{
+  const m = userMix(DONOR_BRICKS, 0.1, 50);
+  is("the donor is assembled from five DNA bricks", m.rows.length, 5);
+  is("both homology arms are the book's ~750 bp", [m.rows[1].bp, m.rows[4].bp].join("/"), "750/750");
+  // Equimolar means equal pmol, so the longest brick takes the most mass.
+  ok("equimolar: every brick at the same pmol", m.rows.every((r) => r.pmol === 0.1));
+  const heaviest = m.rows.reduce((a, b) => (a.ng > b.ng ? a : b));
+  is("the backbone, being longest, needs the most DNA", heaviest.id, "backbone");
+  near("0.1 pmol of the 750 bp arm is 48.75 ng", m.rows[1].ng, 48.75, 0.01);
+}
+{
+  const a = armSpan(HA_BP);
+  is("the arms reach 750 bp either side of the cut", a.ampliconBp, 1500);   // "amplify ~1500 bp"
+}
+{
+  const t = transfectionSplit(TRANSFECT_UG, [
+    { id: "cas9", share: 1 }, { id: "sgrna", share: 1 }, { id: "donor", share: 1 }
+  ], 750);
+  near("3.75 µg split 1:1:1 is 1.25 µg each", t.rows[0].ug, 1.25, 1e-9);
+  near("at 750 ng/µL that is 1.67 µL per plasmid", t.rows[0].ul, 1.6667, 0.001);
+  near("5 µL of DNA in all", t.ul, 5, 0.001);
+}
+is("the chapter selects with 500 µg/mL G418", SELECTION_UG_ML.g418, 500);
+is("or 600 µg/mL hygromycin", SELECTION_UG_ML.hygromycin, 600);
+
+group("Ch 14 — gene deletion with a pair of guides");
+
+{
+  // Fig. 3: a 441 bp deletion in BRCA2 exon 20 leaves a 183 bp product.
+  const wt = BRCA2_EXAMPLE.deletedProductBp + BRCA2_EXAMPLE.deletedBp;
+  is("so the wild-type product must be 624 bp", wt, 624);
+  const b = deletionBands(wt, BRCA2_EXAMPLE.deletedBp);
+  is("and the deleted band comes back at the book's 183 bp", b.deleted, 183);
+  ok("441 bp apart is easily resolved", b.resolvable);
+}
+{
+  const small = deletionBands(624, 8);
+  ok("an 8 bp deletion, the size a single guide makes, is not", !small.resolvable);
+  const over = deletionBands(624, 700);
+  ok("a deletion bigger than the product leaves nothing to amplify", !over.viable);
+}
+is("pMA-SpCas9-g1 is Addgene 80784", addgeneId(1), 80784);
+is("and g10 is 80793", addgeneId(10), 80793);
+near("two guides at 60% each cut the same cell 36% of the time", pairedCutChance(60, 60), 36, 1e-9);
+is("puromycin at 1 µg/mL suits most cell types", PUROMYCIN_UG_ML, 1);
+
+group("Ch 15 — genome editing in mice");
+
+{
+  // 3.1 step 1: 5 + 5 + 35 µL. Note 7 says the duplex is now 11.1 µM.
+  const d = duplexMix(5, 5, 35);
+  is("the annealing mix is 45 µL", d.total, 45);
+  near("which Note 7 puts at 11.1 µM", d.uM, 11.1, 0.05);
+
+  // 3.1 step 3: 15 µL duplex + 12.5 µL buffer + 2.5 µL Cas9. Note 8 says about 5 µM.
+  const r = rnpMixMouse(15, d.uM, 12.5, 2.5);
+  is("the RNP reaction is 30 µL", r.total, 30);
+  near("Note 8's approximately 5 µM", r.cas9UM, 5, 0.15);
+  ok("with the duplex in slight excess, as the note allows", r.ratio > 1 && r.ratio < 1.2);
+
+  // 3.1 step 4: 100 µL injection buffer from 30 µL of RNP.
+  const i = injectionMix(30, r.cas9UM, 0);
+  is("70 µL of pronucleus buffer makes up the rest", i.bufferUl, 70);
+  near("so the needle carries about 1.5 µM", i.uM, 1.52, 0.05);
+  const withDonor = injectionMix(30, r.cas9UM, 10);
+  is("adding 10 µL of donor takes that from the buffer, not the RNP", withDonor.bufferUl, 60);
+  near("and the RNP concentration does not move", withDonor.uM, i.uM, 1e-9);
+}
+{
+  // 3.3 step 2: 5 + 5 µL with no buffer. Note 10 says 50 µM.
+  const d = duplexMix(5, 5, 0);
+  near("the electroporation route anneals undiluted, at Note 10's 50 µM", d.uM, 50, 1e-9);
+
+  // 3.3 step 3: 13.6 µL OptiMEM + 1.3 µL duplex + 1.1 µL Cas9 = 16 µL.
+  const e = epMixMouse(1.3, 50, 1.1, 0);
+  is("the electroporation buffer is 16 µL", e.totalUl, 16);
+  near("duplex at 4.06 µM", e.duplexUM, 4.0625, 0.001);
+  near("Cas9 at 4.19 µM", e.cas9UM, 4.194, 0.002);
+  ok("so this route is roughly equimolar", Math.abs(e.duplexUM / e.cas9UM - 1) < 0.05);
+}
+{
+  const f = fieldStrength(MOUSE.volts, MOUSE.gapUm);
+  near("30 V across a 500 µm gap is 600 V/cm", f.vPerCm, 600, 1e-9);
+  const narrow = fieldStrength(MOUSE.volts, 100);
+  near("the same 30 V across Note 6's 0.1 mm cuvette is 3000 V/cm", narrow.vPerCm, 3000, 1e-9);
+}
+
+group("Ch 16 — gene tagging by fusion PCR");
+
+{
+  const f = fusionPcr([
+    { id: "la", bp: TAG.leftHaBp }, { id: "gfp", bp: TAG.insertBp }, { id: "ra", bp: TAG.rightHaBp }
+  ], TAG.junctionBp);
+  is("1097 + 804 + 1022 is 2923", f.sum, 2923);
+  is("which is the length the chapter prints for the fused fragment", f.sum, TAG.fusedBookBp);
+  is("two junctions of 50 bp are shared between the fragments", f.shared, 100);
+  is("counting that shared sequence once gives 2823", f.overlapped, 2823);
+}
+{
+  const t = tagTransfection(200, TAG.neoRatio);
+  is("the chapter transfects 200 ng of donor", t.donorNg, 200);
+  is("and 200 ng of guide plasmid", t.guideNg, 200);
+  is("with the neo plasmid at 4:1, so 50 ng", t.neoNg, 50);
+}
+is("G418 for PK15 cells is 800 µg/mL", TAG.g418UgMl, 800);
+{
+  const bad = tagPamCheck(true, false);
+  ok("a PAM left inside the arm is a re-cutting risk", bad.risk);
+  const good = tagPamCheck(true, true);
+  ok("mutating it silently clears the risk", !good.risk);
+}
+
+group("Ch 17 — LOWA in cattle and pig primary cells");
+
+{
+  // A clean set: most clones keep both alleles, a few keep one, two lost both.
+  const clones = [];
+  for (let i = 0; i < 34; i++) clones.push({ id: "w" + i, ratio: 1.0 + ((i % 7) - 3) * 0.02, copies: 900 });
+  clones.push({ id: "m1", ratio: 1.95, copies: 880 });
+  clones.push({ id: "m2", ratio: 2.1, copies: 910 });
+  clones.push({ id: "b1", ratio: Infinity, copies: 870 });
+  clones.push({ id: "b2", ratio: Infinity, copies: 905 });
+  clones.push({ id: "lo1", ratio: 1.4, copies: 12 });
+  clones.push({ id: "lo2", ratio: 1.1, copies: 30 });
+
+  const r = lowa(clones);
+  is("clones under 40 copies are set aside first", r.lowCopy.length, 2);
+  is("clones with an infinite ratio lost both alleles", r.biallelic.length, 2);
+  is("the iteration finds the two one-allele clones", r.monoallelic.length, 2);
+  is("and leaves the rest as wild type", r.wildType.length, 34);
+  ok("it stops when a round removes nobody", r.converged);
+  ok("more than one round was needed", r.rounds.length >= 2);
+  ok("the limit settles near one, where the unmodified clones sit", r.limit > 1 && r.limit < 1.3);
+}
+{
+  // Doubling the copy number of one allele is what the assay actually measures.
+  const r = lowa([{ id: "a", ratio: 2, copies: 900 }, { id: "b", ratio: 1, copies: 900 },
+                  { id: "c", ratio: 1, copies: 900 }, { id: "d", ratio: 1, copies: 900 },
+                  { id: "e", ratio: 1, copies: 900 }, { id: "f", ratio: 1, copies: 900 }]);
+  is("one clone at twice the reference ratio is called", r.monoallelic.length, 1);
+  is("and it is the right one", r.monoallelic[0].id, "a");
+}
+{
+  // The chapter runs 40 clones, and the limit needs that many unmodified ones to be tight.
+  const spread = (i) => 1.0 + ((i % 9) - 4) * 0.015;
+  const ref1 = [{ id: "x", ratio: 2.0, copies: 900 }, { id: "y", ratio: 1.9, copies: 900 }];
+  const ref2 = [{ id: "x", ratio: 2.1, copies: 900 }, { id: "y", ratio: 1.0, copies: 900 }];
+  for (let i = 0; i < 38; i++) {
+    ref1.push({ id: "c" + i, ratio: spread(i), copies: 900 });
+    ref2.push({ id: "c" + i, ratio: spread(i + 3), copies: 900 });
+  }
+  const b = lowaBoth(ref1, ref2);
+  ok("the first reference flags both candidates", b.ref1.includes("x") && b.ref1.includes("y"));
+  is("only a clone over the limit for BOTH references is called", b.both.join(","), "x");
+  ok("the one that passed on a single reference is not", b.oneOnly.includes("y"));
+}
+{
+  // Too few clones and the outliers inflate the limit that is meant to catch them.
+  const thin = [{ id: "a", ratio: 2, copies: 900 }, { id: "b", ratio: 1.9, copies: 900 },
+                { id: "c", ratio: 1, copies: 900 }, { id: "d", ratio: 1, copies: 900 },
+                { id: "e", ratio: 1, copies: 900 }, { id: "f", ratio: 1, copies: 900 }];
+  is("six clones with two edits catch nothing", lowa(thin).monoallelic.length, 0);
+}
+is("the exclusion limit is the mean plus two standard deviations", LIVESTOCK.sdMultiple, 2);
+is("three qPCR plates: one target, two references", LIVESTOCK.plates, 3);
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed\n');
 process.exit(fail ? 1 : 0);
