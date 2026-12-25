@@ -4,7 +4,7 @@ Interactive biology lessons. Each lesson has its own folder and runs in a web br
 
 | Lesson | What it covers | Languages |
 |---|---|---|
-| [Plant genotyping](plant-genotyping/) | DNA fingerprinting of plants: gels, allele calling, variety identification, similarity trees and marker-assisted breeding | English, Tagalog, Spanish, Portuguese |
+| [Plant genotyping](plant-genotyping/) | DNA fingerprinting of plants: finding markers, gels, allele calling, variety identification, seed collections, similarity trees and breeding | English, Tagalog, Spanish, Portuguese |
 
 ![The plant genotyping bench](plant-genotyping/images/bench.png)
 

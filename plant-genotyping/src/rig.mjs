@@ -1,8 +1,8 @@
 import * as k from "./vendor/anatomy/iso-kit.mjs";
 const S=k.solidSvg,L=k.lineSvg,D=k.dotsSvg;
 const curve=(pts,P)=>{const q=pts.map(p=>k.iso(p,P));let d=`M${q[0].map(v=>v.toFixed(2))}`;for(let i=0;i<q.length-1;i++){const a=q[i-1]||q[i],b=q[i],c=q[i+1],e=q[i+2]||c;d+=`C${[b[0]+(c[0]-a[0])/6,b[1]+(c[1]-a[1])/6,c[0]-(e[0]-b[0])/6,c[1]-(e[1]-b[1])/6,c[0],c[1]].map(v=>v.toFixed(2))}`;}return d;};
-const cable=(pts,P)=>{const d=curve(pts,P);return`<path class="cb-o" d="${d}"/><path class="cb-i" d="${d}"/>`;};
-function base(P,PL,foot,H=10){const o=[`<path class="iso-halo" d="${k.haloOf(PL,-H-foot,H,P)}"/>`];
+export const cable=(pts,P)=>{const d=curve(pts,P);return`<path class="cb-o" d="${d}"/><path class="cb-i" d="${d}"/>`;};
+export function base(P,PL,foot,H=10){const o=[`<path class="iso-halo" d="${k.haloOf(PL,-H-foot,H,P)}"/>`];
   const c=k.corners(PL,20).sort((a,b)=>k.depthOf([...a,0],P)-k.depthOf([...b,0],P));
   for(const[x,y]of c)o.push(S(k.cylinder(x,y,8,-H-foot,1.6,P,28),{tone:"lo"}),S(k.cylinder(x,y,6,-H-foot+1.6,foot-1.6,P,28),{tone:"mid"}));
   o.push(S(k.slabOf(PL,-H,H,P,8,1.4),{tone:"mid"}),L(k.planOutline(k.insetPlan(PL,4),0,P),{tone:"lo"}));

@@ -182,9 +182,10 @@ $('cf').onsubmit=e=>{e.preventDefault();const v=$('ca').value,ok=v!==''&&Math.ab
 const opts=M.NAMES.map(n=>`<option>${n}</option>`).join('');for(const i of['cmp','pi','pj'])$(i).innerHTML=opts;
 $('coef').innerHTML=Object.entries(CF).map(([k,v])=>`<button type="button" id="cf-${k}" data-v="${k}">${v[0]}</button>`).join('');
 let rw=0;new ResizeObserver(()=>{const w=innerWidth;if(w!==rw){rw=w;if(R){trace();alike();}}}).observe(document.body);
-addEventListener('hashchange',()=>{const h=location.hash.match(/^#problem-([1-7])$/);if(h&&+h[1]!==S.p)open(+h[1]);});
-function speak(l,first){lang=LG.includes(l)?l:'en';S.lang=lang;document.documentElement.lang=lang;document.title=T('Plant genotyping bench');$('lang').value=lang;tr(document.body);if(first)return;$('rd').dataset.t='';abc();panel();draw();sums();}
+addEventListener('hashchange',()=>{const h=location.hash.match(/^#problem-([1-7])$/);if(h&&+h[1]!==S.p)open(+h[1]);const r=route();if(r)$(r).scrollIntoView();});
+function speak(l,first){lang=LG.includes(l)?l:'en';S.lang=lang;document.documentElement.lang=lang;document.title=T('Plant genotyping bench');$('lang').value=lang;tr(document.body);if(first)return;$('rd').dataset.t='';abc();panel();draw();sums();labsDraw();}
 $('lang').onchange=e=>{speak(e.target.value);try{localStorage.setItem('pgb-lang',lang)}catch{}save();};
 function first(d){if(d&&d.lang)return d.lang;try{const s=localStorage.getItem('pgb-lang');if(s)return s;}catch{}const n=(navigator.language||'en').slice(0,3).replace(/-.*/,'');return n==='fil'?'tl':n;}
-function start(d){speak(first(d),true);const keep=lang;const had=d&&d.p;if(had)S={...S,...d,lang:keep};$('cmp').value=N[S.lane];$('pi').value=S.i;$('pj').value=S.j;sums(true);const h=location.hash.match(/^#problem-([1-7])$/);if(!had)open(h?+h[1]:1);else{panel();draw();}$('cmp').value=N[S.lane];}
+function start(d){speak(first(d),true);const keep=lang;const had=d&&d.p;if(had)S={...S,...d,lang:keep};$('cmp').value=N[S.lane];$('pi').value=S.i;$('pj').value=S.j;sums(true);const h=location.hash.match(/^#problem-([1-7])$/);if(!had)open(h?+h[1]:1);else{panel();draw();}labsDraw();const rt=route();if(rt)$(rt).scrollIntoView();$('cmp').value=N[S.lane];}
+/*LABSJS*/
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??{});

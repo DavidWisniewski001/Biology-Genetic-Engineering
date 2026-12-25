@@ -1,0 +1,16 @@
+import*as m from'./labs-model.mjs';const T=(n,a,b,t=.01)=>console.log(Math.abs(a-b)<=t*Math.abs(b)?'ok  ':'FAIL',n,a,'book',b);
+T('ryegrass useful',m.funnel('rye',1853).use,366*.81*.67);T('ryegrass repeats',m.funnel('rye',1853).rep,859);T('wheat pairs',m.funnel('wheat',48).pair,11);
+T('EST repeats',m.est('cds','C',5000).rep,124);T('EST worked of 16',Object.values(m.EST).reduce((a,e)=>a+e.w,0),10);T('species',Object.values(m.EST).reduce((a,e)=>a+e.S,0),8);T('genera',Object.values(m.EST).reduce((a,e)=>a+e.G,0),4);
+T('chip SNPs',m.chip(4e5,13,2).snps,4000,.05);T('rflp typical diffs',m.lines('rflp',76).typical,121);T('aflp typical',m.lines('aflp',5).typical,57);T('weeah rflp (book rounds)',Math.round(m.lines('rflp',76).close),17);T('weeah aflp',m.lines('aflp',5).close,7,.1);
+T('haplotypes',m.haplo([0,1,2,3,4,5,6]).n,3);T('5D loses',m.nulli('5D').length,2);
+for(const k in m.AMOVA)T('amova '+k,m.AMOVA[k].slice(0,3).reduce((a,b)=>a+b),100);
+console.log('plain need',m.clonesFor('plain',500),'beads',m.clonesFor('beads',500),'rye',m.clonesFor('rye',500));
+console.log('haplo pairs reaching 3:',[0,1,2,3,4,5,6].flatMap(i=>[0,1,2,3,4,5,6].filter(j=>j>i&&m.haplo([i,j]).n===3).map(j=>m.POS[i]+'+'+m.POS[j])).join(' '));
+for(const k in m.REL)console.log(k,m.borrow(k,100));for(const r in m.EST)console.log(r,['C','S','G'].map(l=>m.est(r,l,5000).use.toFixed(1)));
+console.log('nei',m.nei(m.freqs(8,.79)),m.nei(m.freqs(4,.25)),m.spread(m.freqs(8,.79),60),m.spread(m.freqs(4,.25),60));
+console.log('random 5',m.found(5,'r'),'20',m.found(20,'r'),'need',[...Array(60)].findIndex((_,i)=>m.found(i,'r')>4.75));
+console.log('captured',m.captured('catch',1,5),m.captured('catch',1,15),m.captured('catch',5,1),m.captured('catch',12,5));
+for(const s of'ABD')console.log(s,m.fresh(s,[144,141,136,146]).map(x=>x.join(':')).join(' '));
+console.log('aflp n',[1,2,3,4,5].map(n=>m.lines('aflp',n).split.toFixed(3)),'rflp',[1,5,10,20,21,22].map(n=>m.lines('rflp',n).split.toFixed(3)));
+console.log('miss',[[.1,40],[.05,100],[.01,350],[.01,100],[.01,40]].map(([p,n])=>1-m.caught(p,n)));
+console.log('bulk',[3,5,7,20,30].map(k=>[k,m.bulk(.1,k).toFixed(3),m.bulk(.6,k).toFixed(3)]));console.log('primer',m.primer(1000,10),m.primer(1000,8));console.log([50,55,60].map(t=>[5,6,7].map(s=>m.beacon(t,s).state)));
