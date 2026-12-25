@@ -291,5 +291,66 @@ console.log('\n== Ch.9 planning an electroporation screen, Note 2, p. 133 ==');
      M.epPlan(1, 10).perTube === 2200000 && M.epPlan(1, 5).perTube === 1200000);
 }
 
+console.log('\n== Ch.10 picking clones, Fig. 1 and Sect. 1, pp. 137-152 ==');
+{
+  ok('the workflow runs seven steps over 28 days',
+     M.IPSC_WORKFLOW.length === 7 && M.IPSC_WORKFLOW[6].day === 28);
+  ok('days never run backwards', M.IPSC_WORKFLOW.every((s, i, a) => i === 0 || s.day >= a[i - 1].day));
+  ok('the chapter routinely gets indels in 40-85% of clones',
+     M.IPSC_RATES.indelLo === 40 && M.IPSC_RATES.indelHi === 85);
+  const lo = M.coloniesNeeded(M.IPSC_RATES.indelLo, 95);
+  const hi = M.coloniesNeeded(M.IPSC_RATES.indelHi, 95);
+  ok('at the low end, 6 colonies give 95% confidence of a hit', lo.n === 6, lo.n + ' colonies');
+  ok('at the high end, 2 are enough', hi.n === 2, hi.n + ' colonies');
+  ok('the harder HDR low end needs more', M.coloniesNeeded(M.IPSC_RATES.hdrLo, 95).n === 9);
+  ok('more confidence costs more colonies', M.coloniesNeeded(40, 99).n > M.coloniesNeeded(40, 95).n);
+  ok('the recommended number really does reach the confidence asked for',
+     lo.chanceWithN >= 0.95 && hi.chanceWithN >= 0.95);
+  ok('a zero frequency has no answer', M.coloniesNeeded(0, 95).n === null);
+  ok('a certainty needs one colony', M.coloniesNeeded(100, 95).n === 1);
+  const c = M.chanceFrom(40, 24);
+  ok('a 24-colony plate at 40% is all but certain to contain one',
+     c.chance > 0.9999 && Math.abs(c.expected - 9.6) < 0.01, (100 * c.chance).toFixed(2) + '%');
+}
+
+console.log('\n== Ch.11 an ssODN that is not cut again, pp. 153-184 ==');
+{
+  ok('a change inside the PAM blocks re-cutting by itself', M.recutRisk(1, 'other', false).blocksByItself);
+  ok('a change within 5 bases of the 3-prime end blocks it too',
+     M.recutRisk(6, 'other', false).blocksByItself && M.recutRisk(6, 'other', false).nearThreePrime);
+  ok('a change further away does not, and is not blocked without silent mutations',
+     !M.recutRisk(15, 'other', false).blocked);
+  ok('adding silent mutations rescues the distant change', M.recutRisk(15, 'other', true).blocked);
+  ok('mutating the PAM to NAG is the trap the chapter names',
+     M.recutRisk(1, 'NAG', false).nagTrap && !M.recutRisk(1, 'NAG', false).blocked);
+  ok('NAG stays a trap even with silent mutations added', !M.recutRisk(1, 'NAG', true).blocked);
+  ok('the template is about 100 nt', M.SSODN_LEN === 100);
+}
+{
+  const p = M.plateYield(96, M.RNP_CLONE_RATE, M.RNP_SNV_RATE);
+  ok('at the chapter\'s best, 94 of 96 wells carry a mutation', p.mutant === 94, p.mutant + ' wells');
+  ok('but only 38 carry the single nucleotide change you wanted', p.snv === 38, p.snv + ' wells');
+  ok('a half plate halves both', M.plateYield(48, 98, 40).mutant === 47);
+}
+
+console.log('\n== Ch.12 reading an OPTiKO genotype, Figs. 3-4, pp. 185-212 ==');
+{
+  ok('five PCRs are described', M.OPTIKO_PCRS.length === 5);
+  const clean = M.optikoVerdict({ locus: false, cas9Int: true, sgrnaInt: true, backbone: false });
+  ok('both transgenes in, no locus band, no backbone: a clean clone',
+     clean.klass === 'clean' && clean.usable);
+  const plus = M.optikoVerdict({ locus: false, cas9Int: true, sgrnaInt: true, backbone: true });
+  ok('backbone bands as well: targeted plus random, and still usable (Fig. 4b)',
+     plus.klass === 'targeted-plus-random' && plus.usable === true);
+  const partial = M.optikoVerdict({ locus: true, cas9Int: true, sgrnaInt: true, backbone: false });
+  ok('a locus band means an allele is still wild type, so not usable',
+     partial.klass === 'partial' && !partial.usable);
+  const half = M.optikoVerdict({ locus: false, cas9Int: true, sgrnaInt: false, backbone: false });
+  ok('only one transgene integrated: half the system', half.klass === 'partial' && !half.usable);
+  const none = M.optikoVerdict({ locus: true, cas9Int: false, sgrnaInt: false, backbone: false });
+  ok('neither transgene: not an OPTiKO clone', none.klass === 'untargeted' && !none.usable);
+  ok('the chapter optimised on-target recombination above 90%', M.OPTIKO_ON_TARGET === 90);
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed\n');
 process.exit(fail ? 1 : 0);

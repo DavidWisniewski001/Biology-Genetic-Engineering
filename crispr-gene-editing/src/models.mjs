@@ -452,7 +452,10 @@ export { NUCLEASE, findPamSites, gcPercent, cutGeometry, seedOf, designRules, mi
   DETECTION_METHODS, methodReport, methodFits,
   RRPHC_STAGES, RRPHC_TYPICAL, rrphcMix, rrphcVerdict,
   AAV_LIMIT_KB, SCAAV_LIMIT_KB, CAS9_KB, cargoFit, t7e1Bands, T7E1_EXAMPLES, AAV_YIELD,
-  CELLS_PER_EP, epPlan };
+  CELLS_PER_EP, epPlan,
+  IPSC_WORKFLOW, IPSC_RATES, coloniesNeeded, chanceFrom,
+  SSODN_LEN, RNP_CLONE_RATE, RNP_SNV_RATE, recutRisk, plateYield,
+  OPTIKO_PCRS, optikoVerdict, OPTIKO_ON_TARGET };
 
 /* ---------------------------------------------------------------
    7. Choosing a detection method — Ch. 2, Sects. 2-8, pp. 17-20.
@@ -652,3 +655,120 @@ function epPlan(buffers, programs) {
     matchesBook: buffers === 4 && programs === 5 && perTube === 1200000 && buffers * perTube === 4800000
   };
 }
+
+/* ---------------------------------------------------------------
+   11. Picking clones — Ch. 10, Fig. 1 and Sect. 1, pp. 137-152.
+   The workflow runs 28 days and the chapter gives the frequencies it
+   routinely gets, so the question "how many colonies?" has an answer.
+   --------------------------------------------------------------- */
+const IPSC_WORKFLOW = [
+  { day: 0,  title: 'Cloning of required vectors', body: 'Design the guide in silico and clone the expression vectors.' },
+  { day: 7,  title: 'Transfection of vectors into cells', body: 'The vectors go into the iPSCs.' },
+  { day: 9,  title: 'Enrichment of transfected cells', body: 'FACS pulls out the cells that took the vectors.' },
+  { day: 9,  title: 'Single cell-derived colonies', body: 'Singularisation, so every colony that grows comes from one cell.' },
+  { day: 16, title: 'Picking colonies; individual expansion', body: 'After 7-10 days colonies are large enough to pick by hand. Neighbouring colonies are circled first so fused ones are not mistaken for clones.' },
+  { day: 21, title: 'Genotyping and validation of clones', body: 'Each picked clone is genotyped.' },
+  { day: 28, title: 'Establishment of cell line', body: 'The validated clone becomes a line.' }
+];
+/* The chapter's routine yields, as clone-level frequencies. */
+const IPSC_RATES = { indelLo: 40, indelHi: 85, hdrLo: 30, hdrHi: 70 };
+
+/* How many colonies must be picked for a given chance of at least one hit? */
+function coloniesNeeded(percentPerClone, confidencePct) {
+  const p = percentPerClone / 100, c = confidencePct / 100;
+  if (p <= 0) return { n: null, note: 'At zero frequency no number of colonies is enough.' };
+  if (p >= 1) return { n: 1, note: 'Every clone carries it, so one colony is enough.' };
+  const n = Math.ceil(Math.log(1 - c) / Math.log(1 - p));
+  return { n, note: null, chanceWithN: 1 - Math.pow(1 - p, n) };
+}
+/* And the other way: what are the odds from a plate you have already picked? */
+function chanceFrom(percentPerClone, colonies) {
+  const p = percentPerClone / 100;
+  return { chance: 1 - Math.pow(1 - p, colonies), expected: p * colonies };
+}
+
+/* ---------------------------------------------------------------
+   12. Designing an ssODN that is not cut again — Ch. 11, pp. 153-184.
+   The repair template has to carry the change you want and also stop
+   Cas9 cutting the repaired allele. The chapter says where a change
+   has to sit to do that by itself, and names one trap.
+   --------------------------------------------------------------- */
+const SSODN_LEN = 100;             // the chapter's ~100 nt template
+const RNP_CLONE_RATE = 98;         // mutations in up to 98% of single cell clones
+const RNP_SNV_RATE = 40;           // single nucleotide changes at up to 40%
+
+/* positionFromPamEnd: 0,1,2 are the PAM bases themselves; higher numbers
+   run back along the protospacer from its 3' end. */
+function recutRisk(positionFromPamEnd, pamMutatedTo, extraSilent) {
+  const inPam = positionFromPamEnd <= 2;
+  const nearThreePrime = !inPam && positionFromPamEnd <= 7;   // within 5 bases of the 3' end
+  const blocksByItself = inPam || nearThreePrime;
+  const nagTrap = inPam && pamMutatedTo === 'NAG';
+  return {
+    inPam, nearThreePrime, blocksByItself, nagTrap,
+    blocked: nagTrap ? false : (blocksByItself || extraSilent),
+    advice: nagTrap
+      ? 'Cas9 still has activity at NAG, lower than at NGG but real, so mutating the PAM to NAG does not ' +
+        'reliably stop re-cutting. The chapter warns about this one by name.'
+      : blocksByItself
+        ? (inPam
+            ? 'A change inside the PAM blocks re-cutting on its own.'
+            : 'A change within 5 bases of the 3′ end of the guide blocks re-cutting on its own.')
+        : extraSilent
+          ? 'Too far from the PAM to block re-cutting by itself, so silent mutations have been added — ' +
+            'ideally in the PAM or the PAM-adjacent region, as the chapter advises.'
+          : 'This change is too far from the PAM to stop Cas9 cutting the repaired allele, and nothing has ' +
+            'been added to stop it. The edit will be made and then cut again.'
+  };
+}
+
+/* What a 96-well plate of clones should yield. */
+function plateYield(wells, mutantRate, snvRate) {
+  return {
+    wells,
+    mutant: Math.round(wells * mutantRate / 100),
+    snv: Math.round(wells * snvRate / 100),
+    mutantRate, snvRate
+  };
+}
+
+/* ---------------------------------------------------------------
+   13. Reading an OPTiKO genotype — Ch. 12, Figs. 3-4 and Table 2, pp. 185-212.
+   Five PCRs per targeting plasmid tell three different things.
+   --------------------------------------------------------------- */
+const OPTIKO_PCRS = [
+  { id: 'locus', name: 'Locus PCR', means: 'Amplifies a wild-type AAVS1 allele. It fails on a targeted ' +
+      'allele because of the size and GC content, so a band here means an allele is still untargeted.' },
+  { id: 'int5', name: "5′-INT PCR", means: 'The 5′ end of the transgene integration region: the expected ' +
+      'targeting worked at this end.' },
+  { id: 'int3', name: "3′-INT PCR", means: 'The same at the 3′ end.' },
+  { id: 'bb5', name: "5′-BB PCR", means: 'Vector backbone at the 5′ end, which indicates nonspecific ' +
+      'off-target plasmid integration.' },
+  { id: 'bb3', name: "3′-BB PCR", means: 'The same at the 3′ end.' }
+];
+
+function optikoVerdict({ locus, cas9Int, sgrnaInt, backbone }) {
+  const bothTargeted = cas9Int && sgrnaInt && !locus;
+  if (!cas9Int && !sgrnaInt) {
+    return { klass: 'untargeted', usable: false,
+      text: 'Neither transgene integrated at AAVS1. This is not an OPTiKO clone.' };
+  }
+  if (!bothTargeted && locus) {
+    return { klass: 'partial', usable: false,
+      text: 'A locus band means an AAVS1 allele is still wild type, so the pair of transgenes is not ' +
+            'complete. OPTiKO needs both alleles targeted, one with Cas9 and one with the inducible guide.' };
+  }
+  if (!bothTargeted) {
+    return { klass: 'partial', usable: false,
+      text: 'Only one of the two transgenes shows integration bands, so this clone carries half the system.' };
+  }
+  if (backbone) {
+    return { klass: 'targeted-plus-random', usable: true,
+      text: 'Both alleles are correctly targeted, and backbone bands show the plasmid also went in somewhere ' +
+            'else at random. The chapter\'s own Fig. 4b has two clones like this and says all of its clones ' +
+            'could be used for further experiments.' };
+  }
+  return { klass: 'clean', usable: true,
+    text: 'Both AAVS1 alleles correctly targeted, no locus band, no backbone. A clean OPTiKO clone.' };
+}
+const OPTIKO_ON_TARGET = 90;        // the chapter's optimised recombination efficiency, in percent

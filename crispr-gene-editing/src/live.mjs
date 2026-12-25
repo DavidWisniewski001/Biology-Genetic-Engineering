@@ -759,3 +759,193 @@ export const F10 = `
   draw();
 }
 `;
+
+/* ---------------- Fig 11 — Chapter 10 colony picking ---------------- */
+export const F11 = `
+{
+  const FIG = "f11";
+  const colonies = part(FIG, "colonies"), wells = part(FIG, "wells"), head = part(FIG, "head");
+  const state = { rate: 40, pick: 6, step: 4 };
+  const TOTAL = 46;
+  // one fixed scatter of colonies, so the dish does not reshuffle on every change
+  const SEED = (() => {
+    let s = 20260101, out = [];
+    const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+    // bounded: a dish cannot always fit the asked-for number at this spacing
+    let gap = 92;
+    for (let tries = 0; out.length < TOTAL && tries < 4000; tries++) {
+      const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * (DISH_R - 14);
+      const x = Math.cos(a) * r, y = Math.sin(a) * r * 0.98;
+      if (out.every((p) => (p.x - x) ** 2 + (p.y - y) ** 2 > gap)) out.push({ x, y, r: 2.4 + rnd() * 1.8, u: rnd() });
+      if (tries % 800 === 799) gap *= 0.78;        // relax rather than spin
+    }
+    return out;
+  })();
+
+  function draw() {
+    const picked = clamp(state.pick, 0, TOTAL);
+    const hit = (i) => SEED[i].u < state.rate / 100;
+    colonies.innerHTML = SEED.map((p, i) => colonySvg(p.x, p.y, p.r, hit(i), i < picked)).join("");
+    wells.innerHTML = SEED.slice(0, Math.min(picked, RACK_COLS * RACK_ROWS))
+      .map((p, i) => wellSvg(Math.floor(i / RACK_COLS), i % RACK_COLS, hit(i))).join("");
+    const nextIdx = Math.min(picked, TOTAL - 1);
+    head.innerHTML = needleHeadSvg(SEED[nextIdx].x, SEED[nextIdx].y);
+
+    const need = coloniesNeeded(state.rate, 95);
+    const got = chanceFrom(state.rate, picked);
+    const hits = SEED.slice(0, picked).filter((p) => p.u < state.rate / 100).length;
+    readout(FIG, picked + " picked · " + hits + " carrying the edit · " +
+      fmt(100 * got.chance, 2) + "% chance of at least one");
+    say("f11-rate-o", fmt(state.rate, 0) + "% of clones");
+    say("f11-pick-o", picked + " colonies");
+    say("f11-need", need.n === null ? "—" : need.n + " for 95% confidence");
+    say("f11-chance", fmt(100 * got.chance, 2) + "%");
+    say("f11-expected", fmt(got.expected, 1) + " clones");
+    say("f11-onplate", hits + " of " + picked);
+    html("f11-verdict", need.n === null
+      ? "<p>At zero frequency no number of colonies is enough.</p>"
+      : picked >= need.n
+        ? "<p class='ok'>" + need.n + " colonies would have been enough for 95% confidence at this frequency." +
+          (picked > need.n ? " You picked " + (picked - need.n) + " more than that." : "") + "</p>"
+        : "<p>Short of the " + need.n + " this frequency needs for 95% confidence: you are at " +
+          fmt(100 * got.chance, 1) + "%.</p>");
+    html("f11-range", "<p>The chapter routinely gets indels in " + IPSC_RATES.indelLo + "–" + IPSC_RATES.indelHi +
+      "% of clones and HDR alleles in " + IPSC_RATES.hdrLo + "–" + IPSC_RATES.hdrHi + "%. At the low end that " +
+      "is " + coloniesNeeded(IPSC_RATES.hdrLo, 95).n + " colonies; at the high end, " +
+      coloniesNeeded(IPSC_RATES.indelHi, 95).n + ".</p>");
+    say("f11-moved", picked > need.n
+      ? "Picking past what the frequency needs buys very little: the curve is already flat here."
+      : "Each extra colony still moves the odds a lot at this point.");
+  }
+
+  makeTimeline("f11-tl", IPSC_WORKFLOW.map((s) => ({
+    day: "Day " + s.day, title: s.title, body: "<p>" + s.body + "</p>"
+  })), (i) => { state.step = i; });
+
+  bind("f11-rate", (e) => { state.rate = +e.target.value;
+    document.getElementById("f11-rate-v").textContent = fmt(state.rate, 0) + "% of clones"; draw(); });
+  bind("f11-pick", (e) => { state.pick = +e.target.value;
+    document.getElementById("f11-pick-v").textContent = e.target.value + " colonies"; draw(); });
+  document.getElementById("f11-reset")?.addEventListener("click", () => {
+    state.rate = 40; state.pick = 6;
+    document.getElementById("f11-rate").value = 40;
+    document.getElementById("f11-rate-v").textContent = "40% of clones";
+    document.getElementById("f11-pick").value = 6;
+    document.getElementById("f11-pick-v").textContent = "6 colonies";
+    draw();
+  });
+  draw();
+}
+`;
+
+/* ---------------- Fig 12 — Chapter 11 repair template ---------------- */
+export const F12 = `
+{
+  const FIG = "f12";
+  const carriage = part(FIG, "carriage"), wells = part(FIG, "wells");
+  const lensOk = part(FIG, "lensOk"), lensBad = part(FIG, "lensBad");
+  const state = { pos: 1, pam: "other", silent: false };
+  carriage.innerHTML = carriageSvg();
+  const setPos = follower(() => 0, (v) => carriage.setAttribute("transform", translateAlong(P, [v, 0, 0])));
+
+  function draw() {
+    // position counts back from the PAM: 0,1,2 are the PAM bases themselves
+    const baseIndex = PAM_AT + 2 - state.pos;
+    setPos(xMid(clamp(baseIndex, 0, NBASE - 1)));
+    const risk = recutRisk(state.pos, state.pam, state.silent);
+    show(lensOk, true); show(lensBad, true);
+    lensOk.innerHTML = lensSvg(LAMP_OK, risk.blocked, "green");
+    lensBad.innerHTML = lensSvg(LAMP_BAD, !risk.blocked, "red");
+
+    const y = plateYield(PCOLS * PROWS, RNP_CLONE_RATE, RNP_SNV_RATE);
+    let out = "", n = 0;
+    for (let r = 0; r < PROWS; r++) for (let c = 0; c < PCOLS; c++) {
+      n++;
+      out += wellFillSvg(r, c, n <= y.snv ? "snv" : n <= y.mutant ? "mut" : "none");
+    }
+    wells.innerHTML = out;
+
+    readout(FIG, (risk.inPam ? "in the PAM" : state.pos + " bases from the PAM") + " · " +
+      (risk.blocked ? "re-cutting blocked" : "will be cut again"));
+    say("f12-pos-o", risk.inPam ? "inside the PAM" : state.pos + " bases from the PAM");
+    say("f12-zone", risk.inPam ? "PAM" : risk.nearThreePrime ? "within 5 bases of the 3′ end" : "PAM-distal");
+    say("f12-blocked", risk.blocked ? "yes" : "no");
+    say("f12-mut", y.mutant + " of " + y.wells + " wells");
+    say("f12-snv", y.snv + " of " + y.wells + " wells");
+    html("f12-advice", "<p" + (risk.blocked ? " class='ok'" : "") + ">" + risk.advice + "</p>");
+    html("f12-yield", "<p>At the rates the chapter reports — up to " + RNP_CLONE_RATE + "% of clones mutated " +
+      "and up to " + RNP_SNV_RATE + "% carrying the single nucleotide change — a full plate gives about " +
+      y.mutant + " mutated wells but only " + y.snv + " with the change you designed.</p>");
+    say("f12-moved", risk.blocked
+      ? "Change close enough to the PAM, so the repaired allele is no longer a target."
+      : "Change too far from the PAM, so repair succeeds and Cas9 immediately undoes it.");
+  }
+
+  bind("f12-pos", (e) => { state.pos = +e.target.value;
+    document.getElementById("f12-pos-v").textContent = state.pos <= 2 ? "in the PAM" : state.pos + " from PAM";
+    draw(); });
+  bind("f12-pam", (e) => { state.pam = e.target.value; draw(); });
+  bind("f12-silent", (e) => { state.silent = e.target.value === "yes"; draw(); });
+  document.getElementById("f12-reset")?.addEventListener("click", () => {
+    state.pos = 1; state.pam = "other"; state.silent = false;
+    document.getElementById("f12-pos").value = 1;
+    document.getElementById("f12-pos-v").textContent = "in the PAM";
+    document.getElementById("f12-pam").value = "other";
+    document.getElementById("f12-silent").value = "no";
+    draw();
+  });
+  draw();
+}
+`;
+
+/* ---------------- Fig 13 — Chapter 12 genotyping board ---------------- */
+export const F13 = `
+{
+  const FIG = "f13";
+  const bands = part(FIG, "bands"), lamps = part(FIG, "lamps");
+  const state = { locus: false, cas9: true, sgrna: true, bb: false };
+
+  function draw() {
+    const v = optikoVerdict({ locus: state.locus, cas9Int: state.cas9,
+                              sgrnaInt: state.sgrna, backbone: state.bb });
+    const lanes = [
+      { on: state.locus, run: 0.3, lit: state.locus },
+      { on: state.cas9, run: 0.5, lit: true },
+      { on: state.cas9, run: 0.62, lit: true },
+      { on: state.sgrna, run: 0.45, lit: true },
+      { on: state.bb, run: 0.74, lit: false }
+    ];
+    bands.innerHTML = lanes.map((l, i) => l.on ? bandSvg(i, l.run, l.lit) : "").join("");
+    lamps.innerHTML = indicatorSvg(0, v.klass === "clean") +
+      indicatorSvg(1, v.klass === "targeted-plus-random") +
+      indicatorSvg(2, !v.usable);
+
+    readout(FIG, v.klass === "clean" ? "clean OPTiKO clone"
+      : v.klass === "targeted-plus-random" ? "targeted, plus random integration — usable"
+      : v.klass === "partial" ? "incomplete — not usable" : "not an OPTiKO clone");
+    say("f13-class", v.klass.replace(/-/g, " "));
+    say("f13-usable", v.usable ? "yes" : "no");
+    html("f13-verdict", "<p" + (v.usable ? " class='ok'" : "") + ">" + v.text + "</p>");
+    html("f13-pcrs", OPTIKO_PCRS.map((p) =>
+      '<li class="bay"><span class="bay-n"></span><span class="bay-k">' + p.name +
+      '</span><span class="bay-v"></span><span class="bay-l">' + p.means + '</span></li>').join(""));
+    say("f13-moved", state.locus
+      ? "Locus band up, so an allele is still wild type however good the integration lanes look."
+      : state.bb
+        ? "Backbone bands up: a copy of the plasmid also went in at random, and the clone is still usable."
+        : "No locus band and both integrations present: both alleles carry what they should.");
+  }
+
+  const T = (id, key) => bind(id, (e) => { state[key] = e.target.value === "yes"; draw(); });
+  T("f13-locus", "locus"); T("f13-cas9", "cas9"); T("f13-sgrna", "sgrna"); T("f13-bb", "bb");
+  document.getElementById("f13-reset")?.addEventListener("click", () => {
+    state.locus = false; state.cas9 = true; state.sgrna = true; state.bb = false;
+    document.getElementById("f13-locus").value = "no";
+    document.getElementById("f13-cas9").value = "yes";
+    document.getElementById("f13-sgrna").value = "yes";
+    document.getElementById("f13-bb").value = "no";
+    draw();
+  });
+  draw();
+}
+`;

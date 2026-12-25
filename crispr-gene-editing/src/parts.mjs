@@ -1,11 +1,13 @@
 /* The five parts, and the chapter sections inside each one. */
 import { en as T } from "./content.mjs";
 import { en2 as T2 } from "./content2.mjs";
+import { en3 as T3 } from "./content3.mjs";
 import { IDAA_TABLE } from "./models.mjs";
 import * as F1 from "./fig1.mjs"; import * as F2 from "./fig2.mjs"; import * as F3 from "./fig3.mjs";
 import * as F4 from "./fig4.mjs"; import * as F5 from "./fig5.mjs"; import * as F6 from "./fig6.mjs"; import * as F7 from "./fig7.mjs";
 import * as F8 from "./fig8.mjs"; import * as F9 from "./fig9.mjs"; import * as F10 from "./fig10.mjs";
-import { RRPHC_STAGES, T7E1_EXAMPLES } from "./models.mjs";
+import * as F11 from "./fig11.mjs"; import * as F12 from "./fig12.mjs"; import * as F13 from "./fig13.mjs";
+import { RRPHC_STAGES, T7E1_EXAMPLES, IPSC_WORKFLOW } from "./models.mjs";
 import { slider, choice, readoutRow, q, timeline } from "./ui.mjs";
 
 /* ---------------- Part I ---------------- */
@@ -384,6 +386,126 @@ const ch9 = {
   qids: ["q10a", "q10b"]
 };
 
+
+/* ---------------- Part III ---------------- */
+const ch10 = {
+  id: "f11", chapter: 10, t: T3.f11, svg: F11.build(),
+  drag: { x: "f11-pick", y: "f11-rate", label: "colonies picked and the frequency" },
+  dragLabel: "the number of colonies picked sideways and the frequency up and down",
+  timeline: timeline("f11-tl", IPSC_WORKFLOW),
+  guideLine: `A guide like yours — <span data-guide-nuc></span>, <span data-guide-cut></span> — is what sets ` +
+    `the frequency this bench turns into a number of colonies.`,
+  keys: [
+    { mark: "lit", label: "A colony, or a well, carrying the edit" },
+    { mark: "raised", label: "Ringed colonies have already been picked" }
+  ],
+  controls:
+    slider({ id: "f11-rate", sym: "p", label: "clones carrying what you want", unit: "%", min: 5, max: 95, step: 5, value: 40, display: "40% of clones" }) +
+    slider({ id: "f11-pick", sym: "n", label: "colonies you pick", min: 1, max: 32, step: 1, value: 6, display: "6 colonies" }),
+  readouts: readoutRow([
+    ["Frequency", "f11-rate-o"], ["Picked", "f11-pick-o"], ["Needed for 95%", "f11-need"],
+    ["Chance of a hit", "f11-chance"], ["Expected hits", "f11-expected"], ["On this plate", "f11-onplate"]
+  ]) + `<div class="sub" id="f11-verdict"></div><div class="sub" id="f11-range"></div>`,
+  work: `<ol class="steps">
+      <li>Take the frequency the chapter reports for the kind of edit you are making.</li>
+      <li>The chance of missing with one colony is 1 − p, and colonies are independent, so missing with all
+          n of them is (1 − p)ⁿ.</li>
+      <li>So the chance of at least one hit is 1 − (1 − p)ⁿ. Solve it for n at the confidence you want.</li>
+      <li>Then check it against the bench: pick that many and count how many of them are lit.</li>
+    </ol>`,
+  questions: [
+    q.number("q11a", "At 30% of clones — the low end of the chapter's HDR range — how many colonies do you " +
+      "need for 95% confidence of at least one?", {
+      answer: 9, tol: 0.5, unit: "colonies", placeholder: "e.g. 12",
+      why: "0.7⁸ = 5.76%, which is still above 5%, and 0.7⁹ = 4.04%, which is below it. So nine."
+    }),
+    q.choice("q11b", T3.f11.checkQ, T3.f11.checkOptions)
+  ],
+  qids: ["q11a", "q11b"]
+};
+
+const ch11 = {
+  id: "f12", chapter: 11, t: T3.f12, svg: F12.build(),
+  drag: { x: "f12-pos", y: null, label: "where the change sits" },
+  dragLabel: "the change along the rail",
+  keys: [
+    { mark: "lit", label: "The PAM, and the carriage carrying your change" },
+    { mark: "raised", label: "Wells holding the single nucleotide change you designed" }
+  ],
+  controls:
+    slider({ id: "f12-pos", sym: "position", label: "bases from the PAM", min: 0, max: 19, step: 1, value: 1, display: "in the PAM" }) +
+    choice({ id: "f12-pam", sym: "PAM", label: "what the PAM becomes", value: "other",
+      options: [["other", "left alone, or changed to something other than NAG"], ["NAG", "changed from NGG to NAG"]] }) +
+    choice({ id: "f12-silent", sym: "silent", label: "extra silent mutations added", value: "no",
+      options: [["no", "none"], ["yes", "yes, in the PAM-adjacent region"]] }),
+  readouts: readoutRow([
+    ["Change sits", "f12-pos-o"], ["Zone", "f12-zone"], ["Re-cutting blocked", "f12-blocked"],
+    ["Clones mutated", "f12-mut"], ["Clones with the SNV", "f12-snv"]
+  ]) + `<div class="sub" id="f12-advice"></div><div class="sub" id="f12-yield"></div>`,
+  work: `<ol class="steps">
+      <li>Design the template, about 100 nt, carrying the change you want.</li>
+      <li>Ask where the change falls. Inside the PAM, or within 5 bases of the 3′ end of the guide, and it
+          stops re-cutting on its own.</li>
+      <li>If it falls further out, add silent mutations — ideally in the PAM or the PAM-adjacent region.</li>
+      <li>Never change NGG to NAG. Cas9 keeps activity there, so the allele stays a target.</li>
+    </ol>`,
+  questions: [
+    q.choice("q12a", T3.f12.checkQ, T3.f12.checkOptions),
+    q.number("q12b", "A full 96-well plate at the chapter's best rates. How many wells carry the single " +
+      "nucleotide change you designed?", {
+      answer: 38, tol: 1.5, unit: "wells", placeholder: "e.g. 50",
+      why: "96 × 40% ≈ 38. Almost every well is mutated — 94 of them — but most carry an indel, not the " +
+           "change you asked for."
+    })
+  ],
+  qids: ["q12a", "q12b"]
+};
+
+const ch12 = {
+  id: "f13", chapter: 12, t: T3.f13, svg: F13.build(),
+  drag: { x: null, y: null, label: "the bands" },
+  dragLabel: "nothing — this bench is set from the controls below",
+  keys: [
+    { mark: "lit", label: "A band that is present" },
+    { mark: "raised", label: "The verdict lamps: clean, usable, or not" }
+  ],
+  controls:
+    choice({ id: "f13-locus", sym: "Locus", label: "locus PCR band", value: "no",
+      options: [["no", "no band"], ["yes", "band present"]] }) +
+    choice({ id: "f13-cas9", sym: "Cas9 INT", label: "Cas9 integration bands", value: "yes",
+      options: [["yes", "both ends present"], ["no", "absent"]] }) +
+    choice({ id: "f13-sgrna", sym: "sgRNA INT", label: "guide integration bands", value: "yes",
+      options: [["yes", "both ends present"], ["no", "absent"]] }) +
+    choice({ id: "f13-bb", sym: "Backbone", label: "backbone PCR bands", value: "no",
+      options: [["no", "no band"], ["yes", "band present"]] }),
+  readouts: readoutRow([["Clone class", "f13-class"], ["Usable", "f13-usable"]]) +
+    `<div class="sub" id="f13-verdict"></div>
+     <div class="sub"><h4>What each lane means</h4><ul class="bays" id="f13-pcrs"></ul></div>`,
+  work: `<ol class="steps">
+      <li>Run the locus PCR. A band means an AAVS1 allele is still wild type, because the PCR fails on a
+          targeted allele from size and GC content.</li>
+      <li>Run the 5′ and 3′ integration PCRs for each transgene. Bands mean the transgene landed where it
+          should.</li>
+      <li>Run the 5′ and 3′ backbone PCRs. Bands mean a copy of the plasmid also integrated somewhere else.</li>
+      <li>Both transgenes in, no locus band: a complete OPTiKO clone. Backbone bands as well: still usable,
+          and now recorded.</li>
+    </ol>`,
+  questions: [
+    q.choice("q13a", T3.f13.checkQ, T3.f13.checkOptions),
+    q.rank("q13b", "Order these from strongest to weakest evidence that a clone is complete.", {
+      items: [["both", "Both transgenes show integration bands and there is no locus band"],
+              ["int", "Both transgenes show integration bands"],
+              ["one", "One transgene shows integration bands"],
+              ["none", "Only backbone bands"]],
+      order: ["both", "int", "one", "none"],
+      why: "The absence of a locus band is what rules out an untargeted allele, so it strengthens the " +
+           "integration evidence rather than repeating it. Backbone bands on their own say a plasmid went " +
+           "in somewhere, which is the weakest claim of the four."
+    })
+  ],
+  qids: ["q13a", "q13b"]
+};
+
 /* ---------------- the five parts ---------------- */
 export const PARTS = [
   {
@@ -429,7 +551,12 @@ export const PARTS = [
     chapterList: "Chapters 10–12 · iPSC targeting · iPSC RNP · inducible knockout",
     search: "Part III of an interactive CRISPR lesson: editing human induced pluripotent stem cells with " +
       "plasmids and with ribonucleoprotein, and building an inducible conditional knockout.",
-    sections: [], sources: []
+    sections: [ch10, ch11, ch12],
+    sources: [
+      "Yumlu S, Bashir S, Stumm J, Kühn R. <em>Efficient Gene Editing of Human Induced Pluripotent Stem Cells Using CRISPR/Cas9</em>. Ch. 10, pp. 137–152.",
+      "Bruntraeger M, Byrne M, Long K, Bassett AR. <em>Editing the Genome of Human Induced Pluripotent Stem Cells Using CRISPR/Cas9 Ribonucleoprotein Complexes</em>. Ch. 11, pp. 153–184.",
+      "Snijders KE, Cooper JD, Vallier L, Bertero A. <em>Conditional Gene Knockout in Human Cells with Inducible CRISPR/Cas9</em>. Ch. 12, pp. 185–212."
+    ]
   },
   {
     roman: "IV", short: "Other cells",

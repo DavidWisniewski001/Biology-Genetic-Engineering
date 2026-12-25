@@ -14,7 +14,7 @@ The lesson is in five parts, one page each, with a contents page that tracks you
 |---|---|---|
 | [I — Designing a guide, and reading what it did](part-1.html) | 1–5 | A target-site rail, a detection rack, a decomposition comparator, a fragment sorter, an RNP balance, a dual-lamp comparator |
 | [II — Delivery: getting the machinery into a cell](part-2.html) | 6–9 | A layer-by-layer assembly bench, a titration bench, a capsid packing gauge, an electroporation screen board |
-| III — Human pluripotent stem cells | 10–12 | *In preparation* |
+| [III — Human pluripotent stem cells](part-3.html) | 10–12 | A colony picking bench, a repair template bench, a genotyping board |
 | IV — Other cells and other species | 13–17 | *In preparation* |
 | V — Therapy and screening | 18–21 | *In preparation* |
 
@@ -37,6 +37,14 @@ The lesson is in five parts, one page each, with a contents page that tracks you
 9. **How big is the screen you just signed up for?** (Ch. 9) — a cuvette board that rebuilds as you change the number of buffers and programs, and totals the cells. Four buffers against five programs comes to 4,800,000 cells, exactly as the chapter's worked example says.
 
 ![The capsid packing gauge](images/capsid-gauge.png)
+
+### Part III
+
+10. **How many colonies do you actually have to pick?** (Ch. 10) — a dish of single-cell colonies under a picking gantry, with the chapter's 28-day workflow on a scrubable timeline. At the low end of its reported range, six colonies give 95% confidence; picking a whole column of twenty-four buys almost nothing and costs three weeks.
+11. **Making an edit that does not get cut straight back out** (Ch. 11) — the target on a rail with the PAM lit, and a carriage carrying your change. Move it away from the PAM and the "re-cut" lamp comes on. Mutating the PAM to NAG lights it too, which is the trap the chapter names.
+12. **Switching a knockout on when you want it** (Ch. 12) — five PCR lanes and a verdict panel for OPTiKO clones. A clone with backbone bands is correctly targeted *and* randomly integrated, and the chapter says it is still usable.
+
+![The colony picking bench](images/picking-bench.png)
 
 ## How it is built
 
