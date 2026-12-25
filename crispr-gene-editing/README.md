@@ -15,8 +15,8 @@ The lesson is in five parts, one page each, with a contents page that tracks you
 | [I — Designing a guide, and reading what it did](part-1.html) | 1–5 | A target-site rail, a detection rack, a decomposition comparator, a fragment sorter, an RNP balance, a dual-lamp comparator |
 | [II — Delivery: getting the machinery into a cell](part-2.html) | 6–9 | A layer-by-layer assembly bench, a titration bench, a capsid packing gauge, an electroporation screen board |
 | [III — Human pluripotent stem cells](part-3.html) | 10–12 | A colony picking bench, a repair template bench, a genotyping board |
-| IV — Other cells and other species | 13–17 | *In preparation* |
-| V — Therapy and screening | 18–21 | *In preparation* |
+| [IV — Other cells and other species](part-4.html) | 13–17 | A USER assembly bench, a deletion screen, a zygote bench, a fusion-PCR bench, an exclusion board |
+| [V — Therapy and screening](part-5.html) | 18–21 | An outcome board, a reannealing comparator, a dosing bench, a coverage ledger |
 
 ### Part I
 
@@ -55,6 +55,15 @@ The lesson is in five parts, one page each, with a contents page that tracks you
 17. **Finding the clone that lost one allele** (Ch. 17) — forty pins standing at their copy-number ratios under a bar at mean + 2 SD. Lift out what stands over it, recompute, repeat. With too few clones the outliers inflate the limit meant to catch them.
 
 ![The LOWA exclusion board](images/lowa-board.png)
+
+### Part V
+
+18. **How much editing is enough?** (Ch. 18) — nine published studies side by side, each float at the rate it reported. Editing 0.4% of hepatocytes cured a mouse; editing over 40% of Pcsk9 alleles gave an ordinary drop in cholesterol. Turn the crank and watch a selective advantage do the rest.
+19. **An assay that can be confidently wrong** (Ch. 19) — strands pairing at random on a tray, with the blade cutting only the mismatches. At the chapter's own numbers the gel reads 14.6% while 98% of alleles are edited, because the edited strands keep finding their own kind.
+20. **Delivering DNA with nothing but pressure** (Ch. 20) — a weight on the pan sets the volume, the volume and the concentration set the dose, and the whole thing has to go in within seven seconds. A 34 g mouse needs 3.06 mL, which is why the syringe changes at 30 g.
+21. **Keeping seventy thousand guides in the race** (Ch. 21) — cells pouring through a transduction gate onto a beam with the 500× datum fixed across it. Only transduced cells count, and raising the MOI to clear the datum puts two guides in the same cell.
+
+![The reannealing comparator](images/reanneal-comparator.png)
 
 ## How it is built
 

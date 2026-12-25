@@ -1017,3 +1017,170 @@ export function lowaBoth(ref1, ref2) {
   const both = [...a].filter((id) => b.has(id));
   return { ref1: [...a], ref2: [...b], both, oneOnly: [...a, ...b].filter((id) => !both.includes(id)) };
 }
+
+/* ============================================================
+   Part V — chapters 18 to 21
+   ============================================================ */
+
+/* --- Ch 18, what in vivo editing has actually achieved -------- */
+
+/* Rates reported in the chapter's survey of published work. The point of the
+   list is that the measured editing rate and the therapeutic result are two
+   different numbers, and neither predicts the other on its own. */
+export const IN_VIVO_STUDIES = [
+  { id: "fah", organ: "Liver", target: "Fah", route: "hydrodynamic plasmid", edited: 0.4,
+    outcome: "corrected hepatocytes repopulated the liver", advantage: true },
+  { id: "mir122", organ: "Liver", target: "miR-122 locus", route: "AAV, SpCas9", edited: 0.5,
+    outcome: "an early, low-efficiency result", advantage: false },
+  { id: "pten", organ: "Liver", target: "Pten", route: "adenovirus", edited: 20,
+    outcome: "phenotypes typical of Pten deletion, within 3 days", advantage: false },
+  { id: "pcsk9", organ: "Liver", target: "Pcsk9", route: "AAV-8, SaCas9", edited: 40,
+    outcome: "serum PCSK9 and blood cholesterol both fell sharply", advantage: false },
+  { id: "ldlr", organ: "Liver", target: "LDL receptor", route: "base editing", edited: 54,
+    outcome: "alleles altered, up to 54%", advantage: false },
+  { id: "piz", organ: "Liver", target: "A1AT (PiZ mice)", route: "AAV", edited: 20,
+    outcome: "14% of hepatocytes stained for corrected A1AT protein", advantage: true },
+  { id: "dmd", organ: "Muscle", target: "dystrophin exon 23", route: "AAV, mdx mouse", edited: 2,
+    outcome: "a marked increase in dystrophin and restored muscle function", advantage: false },
+  { id: "nrl", organ: "Retina", target: "Nrl", route: "AAV, subretinal", edited: 98,
+    outcome: "indels in up to 98% of transduced rods", advantage: false },
+  { id: "vegfa", organ: "Retina", target: "Vegfa / Hif1a", route: "intravitreal", edited: 26,
+    outcome: "a 20–24% reduction in the target", advantage: false }
+];
+
+/* Where corrected cells grow better than their neighbours, a tiny starting
+   fraction does not stay tiny. Logistic growth on the corrected fraction. */
+export function repopulate(startPercent, advantagePerWeek, weeks) {
+  const f0 = Math.max(1e-9, Math.min(1, startPercent / 100));
+  const g = Math.exp(advantagePerWeek * weeks);
+  const f = f0 * g / (1 - f0 + f0 * g);
+  return { percent: f * 100, weeks, fold: f / f0, startPercent };
+}
+
+/* How long until the corrected fraction reaches a target, if it ever does. */
+export function weeksTo(startPercent, advantagePerWeek, targetPercent) {
+  if (advantagePerWeek <= 0) return Infinity;
+  const f0 = startPercent / 100, ft = targetPercent / 100;
+  if (f0 <= 0 || ft >= 1) return Infinity;
+  if (f0 >= ft) return 0;
+  return Math.log((ft / (1 - ft)) / (f0 / (1 - f0))) / advantagePerWeek;
+}
+
+/* --- Ch 19, the Surveyor assay and where it fails ------------- */
+
+export const VEGFA = {
+  sgRNA1: { surveyor: 15, dominantIndel: 87, note: "a single +1 A insertion in most edited alleles" },
+  sgRNA2: { surveyor: 65, dominantIndel: 25, note: "several different indels" },
+  packaging: [
+    { id: "rev", label: "pRSV-REV", ug: 7.26 },
+    { id: "vsvg", label: "pMD-2G", ug: 9.07 },
+    { id: "gagpol", label: "pMDlg/pRRE", ug: 31.46 },
+    { id: "transfer", label: "the cloned transfer vector", ug: 31.46 }
+  ],
+  caCl2Ul: 121, subretinalUl: 2, weeksToAssay: 5
+};
+
+/* The chapter's own equation: indel% = 100 × (1 − √(1 − fcut)). */
+export function surveyorFromFcut(fCut) {
+  const f = Math.max(0, Math.min(1, fCut));
+  return 100 * (1 - Math.sqrt(1 - f));
+}
+
+/* Where that equation comes from, and where it breaks.
+   Amplicons are denatured and reanneal at random. Two strands carrying the same
+   sequence make a homoduplex, which the nuclease leaves alone; anything else is a
+   heteroduplex and gets cut. So the uncut fraction is the chance two random strands
+   match, and the assay only sees diversity — not editing. */
+export function reanneal({ edited, dominant, otherSpecies = 6, spikeWt = 0 }) {
+  const w = Math.max(0, Math.min(0.95, spikeWt / 100));     // wild-type amplicon spiked in
+  const e = Math.max(0, Math.min(1, edited / 100)) * (1 - w);
+  const d = Math.max(0, Math.min(1, dominant / 100));
+  const wt = (1 - Math.max(0, Math.min(1, edited / 100))) * (1 - w) + w;
+
+  const alleles = [{ id: "wt", f: wt }];
+  if (e > 0) {
+    alleles.push({ id: "dominant", f: e * d });
+    const rest = e * (1 - d);
+    for (let i = 0; i < otherSpecies; i++) alleles.push({ id: "other" + i, f: rest / otherSpecies });
+  }
+  const homo = alleles.reduce((s, a) => s + a.f * a.f, 0);
+  const fCut = 1 - homo;
+  const estimate = surveyorFromFcut(fCut);
+  // the spike dilutes the sample, so undo it to get back to the sample's own rate
+  const corrected = w < 1 ? estimate / (1 - w) : NaN;
+  return {
+    alleles, homoduplex: homo, fCut, estimate, corrected,
+    truth: edited, spikeWt: w * 100,
+    underestimate: edited - estimate,
+    falseNegative: edited > 25 && estimate < edited / 2
+  };
+}
+
+/* --- Ch 20, hydrodynamic tail vein injection ----------------- */
+
+export const HTV = {
+  percentOfWeight: 9,          // Note 6: the chapter uses 9%, most protocols 10%
+  minPercent: 9,
+  seconds: [4, 7],
+  plasmidUgPerMl: [15, 60],    // Note 7
+  hepatocytes: [5, 40],        // % transfected
+  necrotic: 5,                 // % of hepatocytes
+  indelRange: [2, 4],          // % at a targeted allele, Note 7
+  spare: 1.5,                  // make 1.5× the average volume per mouse
+  needleGauge: 23,
+  cohortPerHours: [40, 2, 3]   // 40 mice in 2–3 h with a trained team
+};
+
+export function htvDose({ grams, percent = HTV.percentOfWeight, concUgPerMl = 30 }) {
+  const ml = grams * percent / 100;
+  const ug = ml * concUgPerMl;
+  return {
+    grams, percent, ml, ug, concUgPerMl,
+    syringeMl: grams > 30 ? 4 : 3,
+    fits: ml <= (grams > 30 ? 4 : 3),
+    tooLow: percent < HTV.minPercent,
+    concOk: concUgPerMl >= HTV.plasmidUgPerMl[0] && concUgPerMl <= HTV.plasmidUgPerMl[1]
+  };
+}
+
+export function htvCohort(avgGrams, n, percent = HTV.percentOfWeight) {
+  const per = avgGrams * percent / 100;
+  return { per, n, prepareMl: per * HTV.spare * n, spare: HTV.spare };
+}
+
+/* --- Ch 21, pooled library screening ------------------------- */
+
+export const LIBRARY = {
+  coverage: 500,               // the chapter's baseline: 500 copies of each sgRNA
+  moi: 0.5,
+  cellsPerReplicate: 8.0e7,
+  totalCells: 1.6e8,
+  replicates: 2,
+  brunelloGuides: 77441,
+  gecko2Guides: 123411
+};
+
+/* MOI is a Poisson mean, so the share of cells that take up at least one vector is
+   1 − e^(−MOI), and some of those take up more than one. A cell with two guides
+   reports a phenotype that belongs to neither of them on its own. */
+export function transduction(moi, { functional = false } = {}) {
+  if (functional) return { any: Math.min(1, moi), multiple: 0, multipleOfTransduced: 0, moi };
+  const none = Math.exp(-moi);
+  const one = moi * Math.exp(-moi);
+  const any = 1 - none;
+  const multiple = Math.max(0, any - one);
+  return { any, one, multiple, multipleOfTransduced: any > 0 ? multiple / any : 0, moi };
+}
+
+export function screenCoverage({ cellsPerReplicate, moi, guides, functional = false }) {
+  const t = transduction(moi, { functional });
+  const transduced = cellsPerReplicate * t.any;
+  const coverage = guides > 0 ? transduced / guides : 0;
+  return {
+    transduced, coverage, guides, cellsPerReplicate,
+    meetsBaseline: coverage >= LIBRARY.coverage,
+    shortfall: Math.max(0, LIBRARY.coverage - coverage),
+    multipleOfTransduced: t.multipleOfTransduced,
+    cellsNeeded: guides * LIBRARY.coverage / Math.max(1e-9, t.any)
+  };
+}

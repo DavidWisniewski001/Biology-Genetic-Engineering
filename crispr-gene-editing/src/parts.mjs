@@ -3,6 +3,7 @@ import { en as T } from "./content.mjs";
 import { en2 as T2 } from "./content2.mjs";
 import { en3 as T3 } from "./content3.mjs";
 import { en4 as T4 } from "./content4.mjs";
+import { en5 as T5 } from "./content5.mjs";
 import { IDAA_TABLE } from "./models.mjs";
 import * as F1 from "./fig1.mjs"; import * as F2 from "./fig2.mjs"; import * as F3 from "./fig3.mjs";
 import * as F4 from "./fig4.mjs"; import * as F5 from "./fig5.mjs"; import * as F6 from "./fig6.mjs"; import * as F7 from "./fig7.mjs";
@@ -10,7 +11,10 @@ import * as F8 from "./fig8.mjs"; import * as F9 from "./fig9.mjs"; import * as 
 import * as F11 from "./fig11.mjs"; import * as F12 from "./fig12.mjs"; import * as F13 from "./fig13.mjs";
 import * as F14 from "./fig14.mjs"; import * as F15 from "./fig15.mjs"; import * as F16 from "./fig16.mjs";
 import * as F17 from "./fig17.mjs"; import * as F18 from "./fig18.mjs";
-import { RRPHC_STAGES, T7E1_EXAMPLES, IPSC_WORKFLOW, DONOR_BRICKS, TAG } from "./models.mjs";
+import * as F19 from "./fig19.mjs"; import * as F20 from "./fig20.mjs";
+import * as F21 from "./fig21.mjs"; import * as F22 from "./fig22.mjs";
+import { RRPHC_STAGES, T7E1_EXAMPLES, IPSC_WORKFLOW, DONOR_BRICKS, TAG,
+         IN_VIVO_STUDIES, LIBRARY } from "./models.mjs";
 import { slider, choice, readoutRow, q, timeline } from "./ui.mjs";
 
 /* ---------------- Part I ---------------- */
@@ -716,6 +720,171 @@ const ch17 = {
   qids: ["q18a", "q18b"]
 };
 
+
+/* ---------------- Part V ---------------- */
+const ch18 = {
+  id: "f19", chapter: 18, t: T5.f19, svg: F19.build(),
+  drag: { x: "f19-weeks", y: "f19-growth", label: "the weeks and the growth advantage" },
+  dragLabel: "the weeks sideways and the growth advantage up and down",
+  keys: [
+    { mark: "lit", label: "The study you are looking at, and the corrected share of the organ" },
+    { mark: "raised", label: "A post marking where the corrected fraction started" }
+  ],
+  controls:
+    choice({ id: "f19-study", sym: "study", label: "which result", value: "fah",
+      options: IN_VIVO_STUDIES.map((s) => [s.id, s.organ + " · " + s.target + " · " + s.edited + "%"]) }) +
+    slider({ id: "f19-weeks", sym: "t", label: "weeks after treatment", unit: "wk", min: 0, max: 40,
+      step: 1, value: 0, display: "0 weeks" }) +
+    slider({ id: "f19-growth", sym: "r", label: "growth advantage of corrected cells", unit: "/wk",
+      min: 0, max: 1.2, step: 0.05, value: 0.5, display: "0.50 per week" }),
+  readouts: readoutRow([
+    ["Study", "f19-study-o"], ["Delivery", "f19-route"], ["Measured", "f19-edited"],
+    ["At week", "f19-weeks-o"], ["Corrected now", "f19-now"], ["To half the organ", "f19-half"]
+  ]) + `<div class="sub" id="f19-outcome"></div>
+        <div class="sub"><h4>What the chapter reports</h4><ul class="bays" id="f19-rows"></ul></div>`,
+  work: `<ol class="steps">
+      <li>Take the editing rate the assay reported. That is where the tissue starts, not where it ends.</li>
+      <li>Ask whether an edited cell is fitter than an unedited one in this disease.</li>
+      <li>If it is, the corrected fraction grows logistically and the starting rate only sets the delay.</li>
+      <li>If it is not, the measured rate is what the animal keeps, and the therapy has to work at
+          that level.</li>
+    </ol>`,
+  questions: [
+    q.choice("q19a", T5.f19.checkQ, T5.f19.checkOptions),
+    q.rank("q19b", "Order these by how much editing the therapy needed to work.", {
+      items: [["nrl", "Nrl in retinal rods, where the aim was to convert the cells outright"],
+              ["pcsk9", "Pcsk9 in liver, to lower a secreted protein"],
+              ["dmd", "Dystrophin exon 23 in muscle"],
+              ["fah", "Fah in liver, where corrected cells outgrow the rest"]],
+      order: ["nrl", "pcsk9", "dmd", "fah"],
+      why: "Lowering a secreted protein scales with the share of the organ you edited, so it needs a " +
+           "lot. Converting the cells themselves needs more still. Muscle got a marked effect from " +
+           "about 2%, and Fah needed least of all, because the few corrected cells replaced the liver."
+    })
+  ],
+  qids: ["q19a", "q19b"]
+};
+
+const ch19 = {
+  id: "f20", chapter: 19, t: T5.f20, svg: F20.build(),
+  drag: { x: "f20-edited", y: "f20-dominant", label: "the editing rate and the dominance" },
+  dragLabel: "the true editing rate sideways and the dominance of one indel up and down",
+  keys: [
+    { mark: "lit", label: "Mismatched pairs, the bands they make, and the dominant indel" },
+    { mark: "raised", label: "Matched pairs, lying flat: the nuclease leaves them alone" }
+  ],
+  controls:
+    slider({ id: "f20-edited", sym: "e", label: "alleles actually edited", unit: "%", min: 0, max: 100,
+      step: 2, value: 98, display: "98%" }) +
+    slider({ id: "f20-dominant", sym: "d", label: "share of edits that are the same indel", unit: "%",
+      min: 10, max: 95, step: 5, value: 87, display: "87%" }) +
+    slider({ id: "f20-spike", sym: "spike", label: "wild-type amplicon spiked in", unit: "%",
+      min: 0, max: 80, step: 10, value: 0, display: "none" }),
+  readouts: readoutRow([
+    ["Truth", "f20-truth"], ["Dominance", "f20-dom-o"], ["Homoduplex", "f20-homo"],
+    ["Cleaved", "f20-fcut"], ["Surveyor reads", "f20-est"], ["After the spike", "f20-corrected"]
+  ]) + `<div class="sub" id="f20-verdict"></div><div class="sub" id="f20-spike-o"></div>`,
+  work: `<ol class="steps">
+      <li>Amplify the target, melt the products and let them reanneal at random.</li>
+      <li>Two strands with the same sequence make a homoduplex, which the nuclease leaves alone —
+          whether they are both wild type or both carry the same indel.</li>
+      <li>Cut the rest, run the gel, and measure the cleaved fraction by densitometry.</li>
+      <li>Read it through the chapter's equation: indel% = 100 × (1 − √(1 − f_cut)).</li>
+    </ol>`,
+  questions: [
+    q.number("q20a", "A gel shows three quarters of the DNA cleaved. What does the chapter's equation " +
+      "report as the indel frequency?", {
+      answer: 50, tol: 0.5, unit: "%", placeholder: "e.g. 75",
+      why: "100 × (1 − √(1 − 0.75)) = 100 × (1 − 0.5) = 50%. The square root is there because it takes " +
+           "two strands to make a duplex, so an edited allele at frequency p leaves 1 − p of the " +
+           "partners unedited on each side."
+    }),
+    q.choice("q20b", T5.f20.checkQ, T5.f20.checkOptions)
+  ],
+  qids: ["q20a", "q20b"]
+};
+
+const ch20 = {
+  id: "f21", chapter: 20, t: T5.f21, svg: F21.build(),
+  drag: { x: "f21-grams", y: "f21-conc", label: "the weight and the concentration" },
+  dragLabel: "the mouse's weight sideways and the plasmid concentration up and down",
+  keys: [
+    { mark: "lit", label: "The weight marker, the filled barrel, and hepatocytes the injection reached" },
+    { mark: "raised", label: "The stop at 30 g, where the syringe has to change" }
+  ],
+  controls:
+    slider({ id: "f21-grams", sym: "m", label: "the mouse", unit: "g", min: 16, max: 40, step: 1,
+      value: 25, display: "25 g" }) +
+    slider({ id: "f21-pct", sym: "%", label: "injection volume as a share of body weight", unit: "%",
+      min: 6, max: 12, step: 0.5, value: 9, display: "9%" }) +
+    slider({ id: "f21-conc", sym: "c", label: "plasmid in the Ringer's solution", unit: "µg/mL",
+      min: 5, max: 80, step: 5, value: 30, display: "30 µg/mL" }) +
+    slider({ id: "f21-seconds", sym: "t", label: "time to deliver it", unit: "s", min: 2, max: 10,
+      step: 1, value: 5, display: "5 s" }),
+  readouts: readoutRow([
+    ["Weight", "f21-grams-o"], ["Volume", "f21-vol"], ["Dose", "f21-ug"],
+    ["Syringe", "f21-syringe"], ["Reached", "f21-reach"], ["For ten mice", "f21-cohort"]
+  ]) + `<div class="sub" id="f21-verdict"></div><div class="sub" id="f21-pct-o"></div>`,
+  work: `<ol class="steps">
+      <li>Weigh the mouse on the day. Everything else comes off that number.</li>
+      <li>Volume is 9% of body weight — close to the floor, because efficiency falls steeply below it.</li>
+      <li>Dose is volume times concentration, with the concentration between 15 and 60 µg/mL.</li>
+      <li>Deliver the whole volume into the lateral tail vein in four to seven seconds, by hand.</li>
+    </ol>`,
+  questions: [
+    q.number("q21a", "A 34 g mouse at the chapter's 9%. What volume goes in?", {
+      answer: 3.06, tol: 0.05, unit: "mL", placeholder: "e.g. 2.5",
+      why: "34 × 0.09 = 3.06 mL, which is why the chapter moves to a 4 mL syringe above 30 g: a 3 mL " +
+           "syringe simply could not deliver it."
+    }),
+    q.choice("q21b", T5.f21.checkQ, T5.f21.checkOptions)
+  ],
+  qids: ["q21a", "q21b"]
+};
+
+const ch21 = {
+  id: "f22", chapter: 21, t: T5.f22, svg: F22.build(),
+  drag: { x: "f22-cells", y: "f22-moi", label: "the cells and the MOI" },
+  dragLabel: "the cells seeded sideways and the MOI up and down",
+  keys: [
+    { mark: "lit", label: "The coverage block when it clears the 500× datum, and singly transduced cells" },
+    { mark: "raised", label: "Cells that took up more than one vector" }
+  ],
+  controls:
+    slider({ id: "f22-cells", sym: "N", label: "cells seeded per replicate", unit: "× 10⁷", min: 1,
+      max: 30, step: 1, value: 8, display: "8 × 10⁷" }) +
+    slider({ id: "f22-moi", sym: "MOI", label: "vectors per cell", min: 0.1, max: 2, step: 0.1,
+      value: 0.5, display: "0.5" }) +
+    choice({ id: "f22-basis", sym: "MOI means", label: "how the MOI is read", value: "functional",
+      options: [["functional", "a functional titre: MOI 0.5 transduces half the cells"],
+                ["poisson", "a Poisson mean: MOI 0.5 transduces 39.3%"]] }) +
+    choice({ id: "f22-library", sym: "library", label: "which library", value: String(LIBRARY.brunelloGuides),
+      options: [[String(LIBRARY.brunelloGuides), "Brunello, about 77,000 guides"],
+                [String(LIBRARY.gecko2Guides), "GeCKO v2, about 123,000 guides"],
+                ["5000", "a focused library, 5,000 guides"]] }),
+  readouts: readoutRow([
+    ["Seeded", "f22-cells-o"], ["MOI", "f22-moi-o"], ["Transduced", "f22-transduced"],
+    ["Coverage", "f22-cov"], ["More than one guide", "f22-multi"], ["Cells for 500×", "f22-needed"]
+  ]) + `<div class="sub" id="f22-verdict"></div><div class="sub" id="f22-naive"></div>
+        <div class="sub" id="f22-basis-o"></div>`,
+  work: `<ol class="steps">
+      <li>Titrate your library virus in your own Cas9-expressing line, so the MOI means something.</li>
+      <li>Work out how many cells will actually take up a vector: 1 − e^(−MOI) of those you seed.</li>
+      <li>Divide by the number of guides in the library. That is your coverage.</li>
+      <li>Keep it above 500× at every passage, not just at the start.</li>
+    </ol>`,
+  questions: [
+    q.choice("q22a", T5.f22.checkQ, T5.f22.checkOptions),
+    q.number("q22b", "The GeCKO v2 library has about 123,000 guides. At a functional MOI of 0.5, how " +
+      "many cells must you seed per replicate for 500× coverage?", {
+      answer: 1.23, tol: 0.08, unit: "× 10⁸", placeholder: "e.g. 1",
+      why: "123,000 × 500 = 6.2 × 10⁷ transduced cells, and at a functional MOI of 0.5 only half the " +
+           "seeded cells get there, so about 1.23 × 10⁸. Half again as many as the Brunello screen needs."
+    })
+  ],
+  qids: ["q22a", "q22b"]
+};
+
 /* ---------------- the five parts ---------------- */
 export const PARTS = [
   {
@@ -791,6 +960,12 @@ export const PARTS = [
     chapterList: "Chapters 18–21 · in vivo therapy · the eye · the liver · knockout libraries",
     search: "Part V of an interactive CRISPR lesson: in vivo gene therapy with AAV, knockout in mouse retina, " +
       "hydrodynamic tail vein delivery to the liver, and lentiviral CRISPR knockout library screening.",
-    sections: [], sources: []
+    sections: [ch18, ch19, ch20, ch21],
+    sources: [
+      "Skipper KA, Mikkelsen JG. <em>Toward In Vivo Gene Therapy Using CRISPR</em>. Ch. 18, pp. 293–306.",
+      "Holmgaard A, Alsing S, Askou AL, Corydon TJ. <em>CRISPR Gene Therapy of the Eye: Targeted Knockout of Vegfa in Mouse Retina by Lentiviral Delivery</em>. Ch. 19, pp. 307–328.",
+      "Niola F, Dagnæs-Hansen F, Frödin M. <em>In Vivo Editing of the Adult Mouse Liver Using CRISPR/Cas9 and Hydrodynamic Tail Vein Injection</em>. Ch. 20, pp. 329–342.",
+      "Thomsen EA, Mikkelsen JG. <em>CRISPR-Based Lentiviral Knockout Libraries for Functional Genomic Screening and Identification of Phenotype-Related Genes</em>. Ch. 21, pp. 343–360."
+    ]
   }
 ];

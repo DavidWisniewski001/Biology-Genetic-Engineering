@@ -1279,3 +1279,240 @@ export const F18 = `
   draw();
 }
 `;
+
+/* ---------------- Part V ---------------- */
+
+export const F19 = `
+{
+  const FIG = "f19";
+  const floats = part(FIG, "floats"), trackG = part(FIG, "track"),
+        handle = part(FIG, "handle"), needle = part(FIG, "needle");
+  const state = { study: "fah", weeks: 0, growth: 0.5 };
+
+  function draw() {
+    const pick = IN_VIVO_STUDIES.findIndex((s) => s.id === state.study);
+    const study = IN_VIVO_STUDIES[pick];
+    floats.innerHTML = IN_VIVO_STUDIES.map((s, i) => float(i, s.edited, i === pick)).join("");
+
+    const r = study.advantage ? state.growth : 0;
+    const now = repopulate(study.edited, r, state.weeks);
+    trackG.innerHTML = corrected(now.percent / 100, study.edited / 100);
+    handle.innerHTML = crankHandle((state.weeks % 26) / 26);
+    needle.innerHTML = L(needleOf(P, DIAL_AT, DIAL_Z + 9, DIAL_R,
+      0.125 + 0.75 * clamp(r / 1.2, 0, 1)), { tone: "lit", free: true });
+
+    const half = weeksTo(study.edited, r, 50);
+    readout(FIG, study.target + " · " + fmt(study.edited, 1) + "% edited · " +
+      fmt(now.percent, 1) + "% of the organ at week " + state.weeks);
+    say("f19-study-o", study.organ + " · " + study.target);
+    say("f19-route", study.route);
+    say("f19-edited", fmt(study.edited, 1) + "% of alleles or cells");
+    say("f19-weeks-o", state.weeks + " weeks");
+    say("f19-now", fmt(now.percent, 1) + "% corrected");
+    say("f19-half", isFinite(half) ? fmt(half, 1) + " weeks to half the organ" : "never reaches half");
+    html("f19-outcome", "<p>" + study.outcome + "</p>");
+    html("f19-rows", IN_VIVO_STUDIES.map((s) =>
+      '<li class="bay"' + (s.id === study.id ? ' data-on="1"' : '') +
+      '><span class="bay-n">' + fmt(s.edited, 1) + '%</span><span class="bay-k">' + s.organ +
+      ' · ' + s.target + '</span><span class="bay-v">' + (s.advantage ? "grows out" : "") +
+      '</span><span class="bay-l">' + s.route + '</span></li>').join(""));
+    say("f19-moved", study.advantage
+      ? "Corrected cells here outgrow their neighbours, so " + fmt(study.edited, 1) +
+        "% is a starting point rather than a result."
+      : "No growth advantage here, so what the assay measured is what the animal keeps: " +
+        fmt(study.edited, 1) + "%.");
+  }
+
+  bind("f19-study", (e) => { state.study = e.target.value; draw(); });
+  bind("f19-weeks", (e) => { state.weeks = Number(e.target.value); draw(); });
+  bind("f19-growth", (e) => { state.growth = Number(e.target.value); draw(); });
+  draw();
+}
+`;
+
+export const F20 = `
+{
+  const FIG = "f20";
+  const duplexes = part(FIG, "duplexes"), bands = part(FIG, "bands"), combG = part(FIG, "comb");
+  const state = { edited: 98, dominant: 87, spike: 0 };
+  const SLOTS = TRAY_COLS * TRAY_ROWS;
+
+  function draw() {
+    const r = reanneal({ edited: state.edited, dominant: state.dominant, spikeWt: state.spike });
+
+    /* Fill the tray so the share of mismatched slots matches the cleaved fraction. */
+    const cut = Math.round(r.fCut * SLOTS);
+    let out = "";
+    for (let i = 0; i < SLOTS; i++) {
+      // spread the mismatched slots through the tray rather than bunching them
+      const mismatched = ((i * 7) % SLOTS) < cut;
+      out += duplexAt(i, !mismatched, mismatched);
+    }
+    duplexes.innerHTML = out;
+
+    // the gel: one uncut band and two cut ones, weighted by what survived
+    bands.innerHTML = band(0, 1 - r.fCut, false) +
+                      band(0.45, r.fCut * 0.6, true) + band(0.72, r.fCut * 0.4, true);
+
+    // the spectrum the trace reports: a dominant species plus the rest
+    const e = r.truth / 100;
+    const spec = [];
+    for (let i = 0; i < COMB_N; i++) spec.push(0);
+    spec[COMB_N >> 1] = 1 - e;                              // wild type at the centre
+    const dom = (COMB_N >> 1) + 1;
+    spec[dom] = e * state.dominant / 100;
+    const rest = e * (1 - state.dominant / 100);
+    for (let i = 0; i < COMB_N; i++) {
+      if (i === (COMB_N >> 1) || i === dom) continue;
+      spec[i] += rest / (COMB_N - 2);
+    }
+    const top = Math.max.apply(null, spec);
+    combG.innerHTML = spec.map((v, i) => combBar(i, v / top, i === dom)).join("");
+
+    readout(FIG, "truth " + fmt(r.truth, 0) + "% · Surveyor reads " + fmt(r.estimate, 1) + "%");
+    say("f20-truth", fmt(r.truth, 0) + "% of alleles edited");
+    say("f20-dom-o", state.dominant + "% of edits are one indel");
+    say("f20-homo", fmt(r.homoduplex * 100, 1) + "% homoduplex");
+    say("f20-fcut", fmt(r.fCut * 100, 1) + "% cleaved");
+    say("f20-est", fmt(r.estimate, 1) + "%");
+    say("f20-spike-o", state.spike ? state.spike + "% wild-type amplicon added" : "no spike");
+    say("f20-corrected", state.spike ? fmt(r.corrected, 1) + "% after undoing the dilution" : "—");
+    html("f20-verdict", r.falseNegative
+      ? "<p>A false negative of the kind Note 7 describes: the gel reads " + fmt(r.estimate, 1) +
+        "% while " + fmt(r.truth, 0) + "% of alleles are edited. Most edited strands are finding " +
+        "their own kind and annealing into homoduplexes the nuclease will not touch.</p>"
+      : Math.abs(r.underestimate) < 5
+        ? "<p class='ok'>Edits varied enough that the assay and the truth agree.</p>"
+        : "<p>The gel is reading " + fmt(r.underestimate, 1) + " percentage points low.</p>");
+    say("f20-moved", "Two strands match by chance " + fmt(r.homoduplex * 100, 1) +
+      "% of the time, and that — not the editing rate — is what the blade is measuring.");
+  }
+
+  bind("f20-edited", (e) => { state.edited = Number(e.target.value); draw(); });
+  bind("f20-dominant", (e) => { state.dominant = Number(e.target.value); draw(); });
+  bind("f20-spike", (e) => { state.spike = Number(e.target.value); draw(); });
+  draw();
+}
+`;
+
+export const F21 = `
+{
+  const FIG = "f21";
+  const loadG = part(FIG, "load"), markG = part(FIG, "mark"), fillG = part(FIG, "fill"),
+        handG = part(FIG, "hand"), cells = part(FIG, "cells");
+  const state = { grams: 25, percent: 9, conc: 30, seconds: 5 };
+  const CELLS = LIV_COLS * LIV_ROWS;
+
+  function draw() {
+    const d = htvDose({ grams: state.grams, percent: state.percent, concUgPerMl: state.conc });
+    loadG.innerHTML = load(clamp(state.grams / 40, 0.05, 1));
+    markG.innerHTML = weightMark(state.grams);
+    fillG.innerHTML = barrelFill(d.ml, d.fits);
+    handG.innerHTML = L(needleOf(P, WATCH, WATCH_Z + 9, WATCH_R,
+      0.125 + 0.75 * clamp((state.seconds - 2) / 8, 0, 1)), { tone: "lit", free: true });
+
+    // the share of hepatocytes reached, between the chapter's 5 and 40%
+    const inWindow = state.seconds >= HTV.seconds[0] && state.seconds <= HTV.seconds[1];
+    const reach = !d.fits || d.tooLow ? 0.02
+      : inWindow ? 0.05 + 0.35 * clamp((state.percent - 8) / 4, 0, 1) : 0.03;
+    const hit = Math.round(reach * CELLS);
+    const dead = Math.round(0.05 * CELLS);
+    let out = "";
+    for (let i = 0; i < CELLS; i++) {
+      const spread = (i * 5) % CELLS;
+      out += hepatocyte(i, spread < hit ? "hit" : spread >= CELLS - dead ? "dead" : "none");
+    }
+    cells.innerHTML = out;
+
+    readout(FIG, state.grams + " g · " + fmt(d.ml, 2) + " mL · " + fmt(d.ug, 0) + " µg of plasmid");
+    say("f21-grams-o", state.grams + " g");
+    say("f21-pct-o", state.percent + "% of body weight");
+    say("f21-vol", fmt(d.ml, 2) + " mL");
+    say("f21-ug", fmt(d.ug, 0) + " µg");
+    say("f21-syringe", d.syringeMl + " mL syringe");
+    say("f21-reach", fmt(reach * 100, 0) + "% of hepatocytes");
+    html("f21-verdict",
+      !d.fits ? "<p>" + fmt(d.ml, 2) + " mL will not go into a " + d.syringeMl +
+        " mL syringe. The chapter switches above 30 g.</p>"
+      : d.tooLow ? "<p>Below 9% the chapter warns that transfection efficiency falls steeply.</p>"
+      : !d.concOk ? "<p>" + state.conc + " µg/mL is outside the chapter's 15–60 µg/mL range.</p>"
+      : !inWindow ? "<p>The whole volume has to go in within 4 to 7 seconds; outside that window the " +
+        "pressure surge does not reach the liver.</p>"
+      : "<p class='ok'>Within every window the chapter sets.</p>");
+    const c = htvCohort(state.grams, 10, state.percent);
+    say("f21-cohort", fmt(c.prepareMl, 1) + " mL for ten mice");
+    say("f21-moved", "Volume comes straight off the scales: " + state.grams + " g at " +
+      state.percent + "% is " + fmt(d.ml, 2) + " mL, and at " + state.conc + " µg/mL that is " +
+      fmt(d.ug, 0) + " µg of plasmid.");
+  }
+
+  bind("f21-grams", (e) => { state.grams = Number(e.target.value); draw(); });
+  bind("f21-pct", (e) => { state.percent = Number(e.target.value); draw(); });
+  bind("f21-conc", (e) => { state.conc = Number(e.target.value); draw(); });
+  bind("f21-seconds", (e) => { state.seconds = Number(e.target.value); draw(); });
+  draw();
+}
+`;
+
+export const F22 = `
+{
+  const FIG = "f22";
+  const hopG = part(FIG, "hopper"), gateG = part(FIG, "gate"),
+        blockG = part(FIG, "block"), combG = part(FIG, "comb"), needle = part(FIG, "needle");
+  const state = { cells: 8.0e7, moi: 0.5, library: LIBRARY.brunelloGuides, basis: "functional" };
+
+  function draw() {
+    const fn = state.basis === "functional";
+    const t = transduction(state.moi, { functional: fn });
+    const poisson = transduction(state.moi);           // multiplicity is always Poisson
+    const s = screenCoverage({ cellsPerReplicate: state.cells, moi: state.moi,
+                               guides: state.library, functional: fn });
+    hopG.innerHTML = hopperFill(state.cells, true);
+    gateG.innerHTML = throughGate(t.any, poisson.multipleOfTransduced);
+    blockG.innerHTML = coverageBlock(s.coverage, s.meetsBaseline);
+    needle.innerHTML = L(needleOf(P, DIAL_AT, DIAL_Z + 9, DIAL_R,
+      0.125 + 0.75 * clamp(state.moi / 2, 0, 1)), { tone: "lit", free: true });
+
+    // Poisson: 0, 1, 2, 3, 4 or more vectors in a cell
+    const m = state.moi;
+    const pois = [];
+    let fact = 1;
+    for (let n = 0; n < COMB_N - 1; n++) {
+      if (n > 0) fact *= n;
+      pois.push(Math.exp(-m) * Math.pow(m, n) / fact);
+    }
+    pois.push(Math.max(0, 1 - pois.reduce((a, b) => a + b, 0)));
+    const top = Math.max.apply(null, pois);
+    combG.innerHTML = pois.map((v, i) => combBar(i, v / top, i === 1)).join("");
+
+    readout(FIG, sci(s.transduced) + " transduced · " + fmt(s.coverage, 0) + "× coverage");
+    say("f22-cells-o", sci(state.cells) + " cells seeded");
+    say("f22-moi-o", "MOI " + fmt(state.moi, 2));
+    say("f22-transduced", fmt(t.any * 100, 1) + "% take up a vector");
+    say("f22-cov", fmt(s.coverage, 0) + "× per guide");
+    say("f22-multi", fmt(poisson.multipleOfTransduced * 100, 1) + "% carry more than one");
+    say("f22-needed", sci(s.cellsNeeded) + " cells for 500×");
+    html("f22-verdict", s.meetsBaseline
+      ? "<p class='ok'>Above the chapter's 500× baseline, with " +
+        fmt(poisson.multipleOfTransduced * 100, 0) + "% of transduced cells carrying more than one guide.</p>"
+      : "<p>" + fmt(s.shortfall, 0) + "× short of the baseline. Seeding " + sci(s.cellsNeeded) +
+        " cells would reach it at this MOI — raising the MOI instead buys coverage at the price of " +
+        "cells carrying two guides.</p>");
+    const other = screenCoverage({ cellsPerReplicate: state.cells, moi: state.moi,
+                                   guides: state.library, functional: !fn });
+    say("f22-naive", "Counting seeded cells instead of transduced ones would claim " +
+      fmt(state.cells / state.library, 0) + "×. Reading the same MOI the other way gives " +
+      fmt(other.coverage, 0) + "×.");
+    say("f22-basis-o", fn ? "MOI read as a functional titre, as the chapter's own numbers imply"
+                          : "MOI read as a Poisson mean, so 1 − e^(−MOI) of cells are transduced");
+    say("f22-moved", "Only transduced cells count, so the gate decides the coverage as much as the " +
+      "hopper does.");
+  }
+
+  bind("f22-cells", (e) => { state.cells = Number(e.target.value) * 1e7; draw(); });
+  bind("f22-moi", (e) => { state.moi = Number(e.target.value); draw(); });
+  bind("f22-library", (e) => { state.library = Number(e.target.value); draw(); });
+  bind("f22-basis", (e) => { state.basis = e.target.value; draw(); });
+  draw();
+}
+`;

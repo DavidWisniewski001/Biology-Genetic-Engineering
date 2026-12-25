@@ -13,6 +13,8 @@ import * as F8 from "./fig8.mjs"; import * as F9 from "./fig9.mjs"; import * as 
 import * as F11 from "./fig11.mjs"; import * as F12 from "./fig12.mjs"; import * as F13 from "./fig13.mjs";
 import * as F14 from "./fig14.mjs"; import * as F15 from "./fig15.mjs"; import * as F16 from "./fig16.mjs";
 import * as F17 from "./fig17.mjs"; import * as F18 from "./fig18.mjs";
+import * as F19 from "./fig19.mjs"; import * as F20 from "./fig20.mjs";
+import * as F21 from "./fig21.mjs"; import * as F22 from "./fig22.mjs";
 import { CSS } from "./style.mjs";
 import { slider, choice, readoutRow, q, timeline } from "./ui.mjs";
 import { PARTS } from "./parts.mjs";
@@ -117,8 +119,8 @@ function shell({ title, search, body, script, current }) {
 }
 
 /* ---------- build each part ---------- */
-const FIGS = { f1: F1, f2: F2, f3: F3, f4: F4, f5: F5, f6: F6, f7: F7, f8: F8, f9: F9, f10: F10, f11: F11, f12: F12, f13: F13, f14: F14, f15: F15, f16: F16, f17: F17, f18: F18 };
-const LIVE = { f1: L.F1, f2: L.F2, f3: L.F3, f4: L.F4, f5: L.F5, f6: L.F6, f7: L.F7, f8: L.F8, f9: L.F9, f10: L.F10, f11: L.F11, f12: L.F12, f13: L.F13, f14: L.F14, f15: L.F15, f16: L.F16, f17: L.F17, f18: L.F18 };
+const FIGS = { f1: F1, f2: F2, f3: F3, f4: F4, f5: F5, f6: F6, f7: F7, f8: F8, f9: F9, f10: F10, f11: F11, f12: F12, f13: F13, f14: F14, f15: F15, f16: F16, f17: F17, f18: F18, f19: F19, f20: F20, f21: F21, f22: F22 };
+const LIVE = { f1: L.F1, f2: L.F2, f3: L.F3, f4: L.F4, f5: L.F5, f6: L.F6, f7: L.F7, f8: L.F8, f9: L.F9, f10: L.F10, f11: L.F11, f12: L.F12, f13: L.F13, f14: L.F14, f15: L.F15, f16: L.F16, f17: L.F17, f18: L.F18, f19: L.F19, f20: L.F20, f21: L.F21, f22: L.F22 };
 const scope = (consts, live) => "{\n" + consts + "\nconst at = (p) => iso(p, P);\n" + live + "\n}\n";
 
 for (let i = 0; i < PARTS.length; i++) {

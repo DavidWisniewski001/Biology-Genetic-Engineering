@@ -11,7 +11,9 @@ const {
   DONOR_BRICKS, HA_BP, SELECTION_UG_ML, TRANSFECT_UG, userMix, armSpan, transfectionSplit,
   BRCA2_EXAMPLE, deletionBands, addgeneId, pairedCutChance, PUROMYCIN_UG_ML,
   MOUSE, duplexMix, rnpMixMouse, injectionMix, epMixMouse, fieldStrength,
-  TAG, fusionPcr, tagTransfection, tagPamCheck, LIVESTOCK, lowa, lowaBoth
+  TAG, fusionPcr, tagTransfection, tagPamCheck, LIVESTOCK, lowa, lowaBoth,
+  IN_VIVO_STUDIES, repopulate, weeksTo, VEGFA, surveyorFromFcut, reanneal,
+  HTV, htvDose, htvCohort, LIBRARY, transduction, screenCoverage
 } = M;
 
 console.log('\n== Ch.1 nuclease geometry (Table 1, pp. 4-5) ==');
@@ -531,6 +533,137 @@ group("Ch 17 — LOWA in cattle and pig primary cells");
 }
 is("the exclusion limit is the mean plus two standard deviations", LIVESTOCK.sdMultiple, 2);
 is("three qPCR plates: one target, two references", LIVESTOCK.plates, 3);
+
+
+/* ---------- Part V: chapters 18 to 21 ---------- */
+
+group("Ch 18 — what in vivo editing has achieved");
+
+{
+  const fah = IN_VIVO_STUDIES.find((s) => s.id === "fah");
+  near("the Fah study edited 0.4% of hepatocytes", fah.edited, 0.4, 1e-9);
+  ok("and those cells had a selective advantage", fah.advantage);
+  const pcsk9 = IN_VIVO_STUDIES.find((s) => s.id === "pcsk9");
+  near("the Pcsk9 study reached over 40% of alleles", pcsk9.edited, 40, 1e-9);
+  ok("far more editing than Fah, for a smaller change in the animal", pcsk9.edited > fah.edited * 50);
+}
+{
+  const now = repopulate(0.4, 0, 20);
+  near("with no advantage, 0.4% stays 0.4%", now.percent, 0.4, 1e-6);
+  const grown = repopulate(0.4, 0.5, 20);
+  ok("with a selective advantage it takes over the liver", grown.percent > 90);
+  ok("which is a more than hundredfold expansion", grown.fold > 100);
+}
+{
+  const t = weeksTo(0.4, 0.5, 50);
+  ok("half the liver is corrected within about eleven weeks", t > 10 && t < 12);
+  ok("without an advantage it never gets there", !isFinite(weeksTo(0.4, 0, 50)));
+}
+
+group("Ch 19 — the Surveyor assay and where it fails");
+
+{
+  // The chapter's equation, from Subheading 3.6 step 8.
+  near("a cleaved fraction of 0 reads as no editing", surveyorFromFcut(0), 0, 1e-9);
+  near("half the DNA cleaved reads as 29.3% indels", surveyorFromFcut(0.5), 29.289, 0.01);
+  near("three quarters cleaved reads as 50%", surveyorFromFcut(0.75), 50, 1e-6);
+}
+{
+  // With many different indels, the assay is right: homoduplexes are just (1-e)^2.
+  const diverse = reanneal({ edited: 40, dominant: 1 / 7 * 100, otherSpecies: 6 });
+  ok("with a diverse spectrum the estimate is close to the truth",
+     Math.abs(diverse.estimate - 40) < 4);
+}
+{
+  // Note 7: sgRNA1 scores ~15% by Surveyor although most alleles are edited,
+  // because 87% of its indels are the same +1 A insertion.
+  const sg1 = reanneal({ edited: 98, dominant: VEGFA.sgRNA1.dominantIndel });
+  near("a nearly complete edit with one dominant indel scores about 15%",
+       sg1.estimate, VEGFA.sgRNA1.surveyor, 1.5);
+  ok("which the chapter calls a false negative", sg1.falseNegative);
+  ok("the shortfall is enormous", sg1.underestimate > 80);
+}
+{
+  // The same reading can mean two very different things, which is the trap.
+  const low = reanneal({ edited: 16, dominant: 87 });
+  ok("a genuinely low edit also reads around 15%", Math.abs(low.estimate - 15) < 2.5);
+  ok("so one Surveyor number does not identify the editing rate", !low.falseNegative);
+}
+{
+  // Note 7's own fix: spike in wild-type amplicons so edited strands find partners.
+  const plain = reanneal({ edited: 98, dominant: 87 });
+  const spiked = reanneal({ edited: 98, dominant: 87, spikeWt: 50 });
+  ok("spiking wild-type amplicons raises the reading", spiked.estimate > plain.estimate);
+}
+{
+  const ug = VEGFA.packaging.reduce((s, p) => s + p.ug, 0);
+  near("the packaging mix is 79.25 µg of plasmid in all", ug, 79.25, 0.001);
+  near("the transfer vector and gag-pol are matched at 31.46 µg", VEGFA.packaging[2].ug,
+       VEGFA.packaging[3].ug, 1e-9);
+}
+
+group("Ch 20 — hydrodynamic tail vein injection");
+
+{
+  // Note 6's worked example: a 25 g mouse at 9%.
+  const d = htvDose({ grams: 25 });
+  near("a 25 g mouse takes 2.25 mL", d.ml, 2.25, 1e-9);
+  is("which fits the 3 mL syringe", d.syringeMl, 3);
+  ok("comfortably", d.fits);
+  near("at 30 µg/mL that is 67.5 µg of plasmid", d.ug, 67.5, 1e-9);
+  ok("and 30 µg/mL is inside the chapter's range", d.concOk);
+}
+{
+  const big = htvDose({ grams: 34 });
+  is("a mouse over 30 g gets the 4 mL syringe", big.syringeMl, 4);
+  near("and 3.06 mL", big.ml, 3.06, 1e-9);
+  ok("which the 3 mL syringe could not have held", big.ml > 3);
+}
+{
+  ok("below 9% the chapter warns efficiency drops steeply", htvDose({ grams: 25, percent: 7 }).tooLow);
+  ok("10 µg/mL is below the stated range", !htvDose({ grams: 25, concUgPerMl: 10 }).concOk);
+}
+{
+  const c = htvCohort(25, 10);
+  near("ten 25 g mice need 33.75 mL prepared", c.prepareMl, 33.75, 1e-9);
+  is("because the chapter makes 1.5 times what it injects", c.spare, 1.5);
+}
+
+group("Ch 21 — pooled library screening");
+
+{
+  const t = transduction(0.5);
+  near("at an MOI of 0.5, 39.3% of cells take up a vector", t.any * 100, 39.35, 0.05);
+  near("and 22.9% of those took up more than one", t.multipleOfTransduced * 100, 22.9, 0.2);
+}
+{
+  const s = screenCoverage({ cellsPerReplicate: LIBRARY.cellsPerReplicate,
+                             moi: LIBRARY.moi, guides: LIBRARY.brunelloGuides, functional: true });
+  near("8 × 10⁷ cells at a functional MOI of 0.5 gives 4 × 10⁷ transduced", s.transduced, 4e7, 1);
+  ok("which is just over the chapter's 500× baseline for Brunello", s.coverage > 500 && s.coverage < 530);
+  ok("so the baseline is met", s.meetsBaseline);
+}
+{
+  // Coverage counts transduced cells, not seeded ones. Forgetting that halves it.
+  const seeded = LIBRARY.cellsPerReplicate / LIBRARY.brunelloGuides;
+  ok("counting seeded cells instead would claim about twice the coverage", seeded > 1000);
+}
+{
+  const gecko = screenCoverage({ cellsPerReplicate: LIBRARY.cellsPerReplicate,
+                                 moi: 0.5, guides: LIBRARY.gecko2Guides, functional: true });
+  ok("the larger GeCKO v2 library misses the baseline at the same cell number",
+     !gecko.meetsBaseline);
+  ok("and the shortfall says by how much", gecko.shortfall > 150);
+  near("it needs 1.23 × 10⁸ cells per replicate instead of 8 × 10⁷",
+       gecko.cellsNeeded / 1e8, 1.234, 0.01);
+}
+{
+  const low = transduction(0.1), high = transduction(2);
+  ok("a low MOI keeps nearly every transduced cell to one guide",
+     low.multipleOfTransduced < 0.06);
+  ok("a high MOI does not", high.multipleOfTransduced > 0.4);
+}
+is("the chapter runs two replicates", LIBRARY.replicates, 2);
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed\n');
 process.exit(fail ? 1 : 0);
