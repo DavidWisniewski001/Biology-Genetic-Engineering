@@ -1,0 +1,568 @@
+/* The live code for every figure, as source to inline into the page.
+   Each figure gets its own block scope so its constants cannot collide. */
+
+export const PRELUDE = `
+const S = (p, s) => solidSvg(p, s);
+const L = (d, s) => lineSvg(d, s);
+const D = (p, s) => dotsSvg(p, s);
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const fmt = (v, n) => (Math.round(v * 10 ** n) / 10 ** n).toLocaleString(undefined, { minimumFractionDigits: n, maximumFractionDigits: n });
+const sci = (v) => {
+  if (!isFinite(v) || v === 0) return "0";
+  const e = Math.floor(Math.log10(Math.abs(v)));
+  if (e >= -2 && e < 5) return fmt(v, Math.max(0, 2 - e));
+  return (v / 10 ** e).toFixed(2) + " × 10" + String(e).replace(/[-0-9]/g, (c) => "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"["-0123456789".indexOf(c)]);
+};
+const say = (id, text) => { const el = document.getElementById(id); if (el && el.textContent !== text) el.textContent = text; };
+const html = (id, text) => { const el = document.getElementById(id); if (el && el.innerHTML !== text) el.innerHTML = text; };
+const readout = (fig, text) => { const el = document.querySelector('[data-fig="' + fig + '"] [data-readout]'); if (el && el.textContent !== text) el.textContent = text; };
+const part = (fig, name) => document.querySelector('[data-fig="' + fig + '"] [data-part="' + name + '"]');
+const show = (el, on) => { if (el) el.style.display = on ? "" : "none"; };
+/* An exponential follow that respects reduced motion. */
+function follower(get, set) {
+  let now = get(), target = now, frame = 0, last = 0;
+  const tick = (t) => {
+    const dt = last ? Math.min((t - last) / 1000, 1 / 30) : 1 / 60;
+    last = t;
+    now = calm() ? target : now + (target - now) * (1 - Math.exp(-dt / 0.22));
+    if (Math.abs(target - now) < 0.002) now = target;
+    set(now);
+    frame = now === target ? 0 : requestAnimationFrame(tick);
+  };
+  return (to) => { target = to; if (!frame) { last = 0; frame = requestAnimationFrame(tick); } };
+}
+/* Mark a readout cell as having just changed, and say which way. */
+function mark(id, value, prev) {
+  const el = document.getElementById(id);
+  if (!el) return value;
+  if (prev !== undefined && value !== prev) {
+    el.dataset.dir = value > prev ? "up" : value < prev ? "down" : "same";
+    el.classList.remove("moved"); void el.offsetWidth; el.classList.add("moved");
+  }
+  return value;
+}
+const needleOf = (P, at, top, r, turn) => {
+  const a = turn * Math.PI * 2;
+  return lineOnTop([at[0] - Math.sin(a) * 3.2, at[1] + Math.cos(a) * 3.2],
+                   [at[0] + Math.sin(a) * (r - 4), at[1] - Math.cos(a) * (r - 4)], top + 0.2, P);
+};
+const bind = (id, fn) => { const el = document.getElementById(id); if (el) { el.addEventListener("input", fn); el.addEventListener("change", fn); } return el; };
+`;
+
+/* ---------------- Fig 1 ---------------- */
+export const F1 = `
+{
+  const FIG = "f1";
+  const gate3 = part(FIG, "gate3"), gate4 = part(FIG, "gate4");
+  const clamp20 = part(FIG, "clamp20"), clamp23 = part(FIG, "clamp23");
+  const seed = part(FIG, "seed"), bb = part(FIG, "bladeback"), bf = part(FIG, "bladefront"), shear = part(FIG, "shear");
+  const state = { nuc: "spcas9", site: 0, mm: 18 };
+
+  function sites() { return findPamSites(SEQ, state.nuc, NUCLEASE[state.nuc].spacer); }
+
+  function draw() {
+    const list = sites();
+    if (!list.length) { readout(FIG, "no site for this nuclease on this strand"); return; }
+    const site = list[clamp(state.site, 0, list.length - 1)];
+    const nuc = NUCLEASE[state.nuc];
+    const geom = cutGeometry(site, state.nuc);
+    const sd = seedOf(site, state.nuc);
+    const gc = gcPercent(site.protospacer);
+    const pam = SEQ.slice(site.pamIndex, site.pamIndex + nuc.pam.length);
+
+    const threeP = nuc.pamSide === 3;
+    show(gate3, nuc.pam.length === 3); show(gate4, nuc.pam.length === 4);
+    show(clamp20, nuc.spacer === 20); show(clamp23, nuc.spacer !== 20);
+    const gate = nuc.pam.length === 3 ? gate3 : gate4;
+    gate.setAttribute("transform", translateAlong(P, [xMidBase(site.pamIndex + nuc.pam.length / 2 - 0.5), 0, 0]));
+    const cl = nuc.spacer === 20 ? clamp20 : clamp23;
+    cl.setAttribute("transform", translateAlong(P, [xOfBase(site.protoStart), 0, 0]));
+    const seedStart = threeP ? site.protoEnd - 5 : site.protoStart;
+    seed.setAttribute("transform", translateAlong(P, [xOfBase(seedStart), 0, 0]));
+    bb.setAttribute("transform", translateAlong(P, [xOfCut(geom.topCut), 0, 0]));
+    bf.setAttribute("transform", translateAlong(P, [xOfCut(geom.bottomCut), 0, 0]));
+    shear.setAttribute("transform", translateAlong(P, [xOfCut(geom.topCut), 0, 0]));
+
+    const ends = geom.overhang ? geom.overhang + " nt 5′ overhang" : "blunt";
+    readout(FIG, nuc.name + " · PAM " + pam + " at base " + (site.pamIndex + 1) + " · " + ends);
+    say("f1-pam", pam + " (" + (threeP ? "3′ of the protospacer" : "5′ of the protospacer") + ")");
+    say("f1-proto", site.protospacer + " (" + site.protospacer.length + " nt)");
+    say("f1-seed", sd);
+    say("f1-gc", fmt(gc, 0) + "%");
+    say("f1-cut", geom.overhang
+      ? "between bases " + geom.topCut + "/" + (geom.topCut + 1) + " and " + geom.bottomCut + "/" + (geom.bottomCut + 1)
+      : "between bases " + geom.topCut + " and " + (geom.topCut + 1));
+    say("f1-ends", ends);
+    const sitesText = list.length + " site" + (list.length === 1 ? "" : "s") + " on this strand";
+    say("f1-sites", sitesText);
+    say("f1-sites-2", nuc.name + " looking for " + nuc.pam + " — " + sitesText);
+
+    const rules = designRules(site, state.nuc);
+    html("f1-rules", rules.map((r) =>
+      '<li class="rule" data-met="' + r.met + '"><span class="rule-k">' + r.label + "</span>" +
+      '<span class="rule-v">' + r.detail + "</span>" +
+      '<span class="rule-n">' + r.note + "</span></li>").join(""));
+
+    const v = mismatchVerdict(state.mm, nuc.spacer);
+    html("f1-mm",
+      "A single mismatch " + state.mm + " base" + (state.mm === 1 ? "" : "s") + " from the PAM lies in the " +
+      "<strong>" + v.zone + "</strong>. " + v.text);
+
+    // what moved, in one line
+    say("f1-moved", threeP
+      ? "PAM on the 3′ side, so the cut sits 3 nt upstream of it and the ends are blunt."
+      : "PAM on the 5′ side, so the cut sits 18 nt out from it and the two strands part 5 nt apart.");
+  }
+
+  bind("f1-nuc", (e) => { state.nuc = e.target.value; state.site = 0;
+    const list = sites(); const s = document.getElementById("f1-site");
+    s.max = Math.max(0, list.length - 1); s.value = 0; s.disabled = list.length < 2;
+    document.getElementById("f1-site-v").textContent = list.length ? "1 of " + list.length : "none";
+    draw(); });
+  bind("f1-site", (e) => { state.site = +e.target.value;
+    document.getElementById("f1-site-v").textContent = (state.site + 1) + " of " + sites().length; draw(); });
+  bind("f1-mmpos", (e) => { state.mm = +e.target.value;
+    document.getElementById("f1-mmpos-v").textContent = state.mm + " nt from PAM"; draw(); });
+  const r1 = document.getElementById("f1-reset");
+  if (r1) r1.addEventListener("click", () => {
+    state.nuc = "spcas9"; state.site = 0; state.mm = 18;
+    document.getElementById("f1-nuc").value = "spcas9";
+    const s = document.getElementById("f1-site"); const list = sites();
+    s.max = Math.max(0, list.length - 1); s.value = 0; s.disabled = list.length < 2;
+    document.getElementById("f1-site-v").textContent = "1 of " + list.length;
+    document.getElementById("f1-mmpos").value = 18;
+    document.getElementById("f1-mmpos-v").textContent = "18 nt from PAM";
+    draw();
+  });
+  { const list = sites(); const s = document.getElementById("f1-site");
+    s.max = Math.max(0, list.length - 1); s.disabled = list.length < 2;
+    document.getElementById("f1-site-v").textContent = "1 of " + list.length; }
+  draw();
+}
+`;
+
+/* ---------------- Fig 2 ---------------- */
+export const F2 = `
+{
+  const FIG = "f2";
+  const bars = part(FIG, "bars"), slides = part(FIG, "slides"), needle = part(FIG, "needle");
+  const jawL = part(FIG, "jawL"), jawR = part(FIG, "jawR");
+  const PRESETS = {
+    pool:   { label: "an ordinary edited pool",            spec: { "0": 34, "-10": 31, "-5": 17, "1": 18 } },
+    big:    { label: "a pool with a 20-base deletion",     spec: { "0": 30, "1": 20, "-20": 30, "-5": 20 } },
+    clone:  { label: "a diploid clone",                    spec: { "-4": 50, "1": 50 } },
+    quiet:  { label: "a barely edited pool",               spec: { "0": 88, "1": 7, "-2": 5 } }
+  };
+  const state = { preset: "pool", maxIndel: 10, window: 250, noise: 0 };
+  const setNeedle = follower(() => 0, (v) => needle.setAttribute("d", needleOf(P, DIAL, DIAL_TOP, DIAL_R, v)));
+
+  function draw() {
+    const spec = PRESETS[state.preset].spec;
+    const fit = tideFit({ trueSpectrum: spec, maxIndel: state.maxIndel, windowBp: state.window,
+                          noisePct: state.noise, seed: 7 });
+    // the magazine: one slide per modelled indel size
+    let sl = "";
+    for (let i = -state.maxIndel; i <= state.maxIndel; i++) sl += slideSvg(i);
+    slides.innerHTML = sl;
+    // the comb: the recovered spectrum
+    let bs = "";
+    for (const key of Object.keys(fit.fitted)) {
+      const i = +key; if (Math.abs(i) > MAXN) continue;
+      bs += barSvg(i, fit.fitted[key], i === 0);
+    }
+    bars.innerHTML = bs;
+    // the jaws: the decomposition window
+    const span = (state.window / 320) * (SLOTS - 4) * SLOT;
+    const mid = MAG_X0 + (SLOTS * SLOT) / 2;
+    jawL.setAttribute("transform", translateAlong(P, [mid - span / 2, 0, 0]));
+    jawR.setAttribute("transform", translateAlong(P, [mid + span / 2, 0, 0]));
+    setNeedle(fit.r2);
+
+    readout(FIG, "R² " + fmt(fit.r2, 2) + " · efficiency " + fmt(fit.overallEfficiency, 1) + "%");
+    say("f2-r2", fmt(fit.r2, 3));
+    say("f2-wt", fmt(fit.wildType, 1) + "%");
+    say("f2-eff", fmt(fit.overallEfficiency, 1) + "%");
+    const top = Object.keys(fit.fitted).map(Number).filter((i) => i !== 0)
+      .sort((a, b) => fit.fitted[b] - fit.fitted[a]).slice(0, 4);
+    say("f2-spec", top.length ? top.map((i) => (i > 0 ? "+" : "") + i + " / " + fmt(fit.fitted[i], 1) + "%").join("   ") : "none above 0.5%");
+    const warn = [];
+    if (fit.unmodelled.length) warn.push("The pool contains a " + fit.unmodelled.map((u) => (u > 0 ? "+" : "") + u).join(", ") +
+      " indel, which is outside the modelled range of ±" + state.maxIndel + ", so no model can carry it (Note 10).");
+    if (fit.r2 <= 0.9) warn.push("R² is at or below the 0.9 the chapter asks for, so this spectrum should not be trusted.");
+    if (state.noise > 25) warn.push("Aberrant signal is high; Note 15 says a trace this noisy cannot be analysed reliably.");
+    html("f2-warn", warn.length ? "<p>" + warn.join("</p><p>") + "</p>" : "<p class='ok'>Fit is inside the chapter's limits: R² above 0.9 and every indel inside the modelled range.</p>");
+    say("f2-moved", fit.unmodelled.length
+      ? "Indel range too narrow, so R² falls and the spectrum redistributes — the bars move even though the pool did not."
+      : state.noise > 0
+        ? "Noise up, so R² falls; the spectrum stays near the truth until the fit gives way."
+        : "Every indel has a model to land on, so the recovered spectrum matches the pool.");
+  }
+
+  bind("f2-preset", (e) => { state.preset = e.target.value; draw(); });
+  bind("f2-max", (e) => { state.maxIndel = +e.target.value;
+    document.getElementById("f2-max-v").textContent = "±" + state.maxIndel + " bases"; draw(); });
+  bind("f2-win", (e) => { state.window = +e.target.value;
+    document.getElementById("f2-win-v").textContent = state.window + " bp"; draw(); });
+  bind("f2-noise", (e) => { state.noise = +e.target.value;
+    document.getElementById("f2-noise-v").textContent = state.noise + "%"; draw(); });
+  const r2b = document.getElementById("f2-reset");
+  if (r2b) r2b.addEventListener("click", () => {
+    state.preset = "pool"; state.maxIndel = 10; state.window = 250; state.noise = 0;
+    document.getElementById("f2-preset").value = "pool";
+    document.getElementById("f2-max").value = 10; document.getElementById("f2-max-v").textContent = "±10 bases";
+    document.getElementById("f2-win").value = 250; document.getElementById("f2-win-v").textContent = "250 bp";
+    document.getElementById("f2-noise").value = 0; document.getElementById("f2-noise-v").textContent = "0%";
+    draw();
+  });
+  draw();
+}
+`;
+
+/* ---------------- Fig 3 ---------------- */
+export const F3 = `
+{
+  const FIG = "f3";
+  const fills = part(FIG, "fills"), discs = part(FIG, "discs"), needle = part(FIG, "needle");
+  const state = { row: "3a-lower" };
+  const setNeedle = follower(() => 0, (v) => needle.setAttribute("d", needleOf(P, DIAL, DIAL_TOP, DIAL_R, v)));
+
+  function draw() {
+    const row = IDAA_TABLE.find((r) => r.id === state.row);
+    const a = idaaAnalyse(row);
+    let f = "", d = "";
+    for (const item of a.listed) {
+      if (hasBin(item.size)) f += fillSvg(item.size, item.pct, item.frameshift);
+    }
+    // the wild-type peak sits in the zero bin
+    f += fillSvg(0, a.wtRemaining, false);
+    fills.innerHTML = f;
+    // three discs on the chute, the three commonest events, sized by amplicon
+    a.listed.slice(0, 3).forEach((item, i) => {
+      const r = 3 + 2.4 * (item.pct / Math.max(1, a.listed[0].pct));
+      d += discSvg(item.size, 0.18 + i * 0.26, r);
+    });
+    discs.innerHTML = d;
+    setNeedle(a.oofShareOfEdits / 100);
+
+    readout(FIG, row.figure + " · " + fmt(row.total, 1) + "% edited · " + fmt(row.outOfFrame, 1) + "% out of frame");
+    say("f3-cells", row.cells);
+    say("f3-wt", row.wtBp + " bp");
+    say("f3-total", fmt(row.total, 1) + "%");
+    say("f3-oof", fmt(row.outOfFrame, 1) + "%");
+    say("f3-share", fmt(a.oofShareOfEdits, 1) + "%");
+    say("f3-left", fmt(a.wtRemaining, 1) + "%");
+    html("f3-list", a.listed.map((item) =>
+      '<li class="indel" data-shift="' + item.frameshift + '">' +
+      '<span class="indel-s">' + (item.size > 0 ? "+" : "") + item.size + "</span>" +
+      '<span class="indel-p">' + fmt(item.pct, 1) + "%</span>" +
+      '<span class="indel-b">' + item.ampliconBp + " bp</span>" +
+      '<span class="indel-f">' + (item.frameshift ? "frameshift" : "in frame") + "</span></li>").join(""));
+    const exact = a.exactInFrame
+      ? "The five listed events are all there is in this sample: the frame rule gives " + fmt(a.listedInFrame, 1) +
+        "% in frame and the book's own total and out-of-frame columns give " + fmt(a.bookInFrame, 1) + "%. They agree exactly."
+      : "These are the five commonest events only, so they account for " + fmt(a.listedInFrame, 1) +
+        "% of the " + fmt(a.bookInFrame, 1) + "% that the book's columns leave in frame; the rest is in the tail.";
+    html("f3-check", "<p>" + exact + "</p>");
+    say("f3-moved", a.oofShareOfEdits > 80
+      ? "Commonest event is a frameshift, so out-of-frame share is high and total editing is a fair proxy for knockout."
+      : "Commonest events divide by three, so total editing stays high while the out-of-frame share falls away.");
+  }
+
+  bind("f3-row", (e) => { state.row = e.target.value; draw(); });
+  const r3 = document.getElementById("f3-reset");
+  if (r3) r3.addEventListener("click", () => { state.row = "3a-lower";
+    document.getElementById("f3-row").value = "3a-lower"; draw(); });
+  draw();
+}
+`;
+
+/* ---------------- Fig 4 ---------------- */
+export const F4 = `
+{
+  const FIG = "f4";
+  const beam = part(FIG, "beam"), panL = part(FIG, "panL"), panR = part(FIG, "panR");
+  const state = { cells: 1, ratio: 5 };
+  let shown = 0;
+  const setTilt = follower(() => 0, (v) => {
+    beam.innerHTML = beamSvg(v);
+    panL.innerHTML = panSvg(-1, Math.tan(v) * -ARM, lastL, true);
+    panR.innerHTML = panSvg(1, Math.tan(v) * ARM, lastR, false);
+  });
+  let lastL = 20, lastR = 4;
+
+  function draw() {
+    const mix = rnpMix(state.cells, state.ratio);
+    lastL = Math.round(mix.grnaPmol / 5);
+    lastR = Math.round(mix.cas9Pmol / 5);
+    // the beam tips with how far the ratio is from the protocol's 5:1
+    const off = clamp((state.ratio - 5) / 5, -1, 1);
+    shown = -off * MAX_TILT;
+    setTilt(shown);
+    readout(FIG, fmt(mix.grnaPmol, 0) + " pmol gRNA : " + fmt(mix.cas9Pmol, 0) + " pmol Cas9 for " + sci(mix.cells) + " cells");
+    say("f4-grna", fmt(mix.grnaPmol, 1) + " pmol");
+    say("f4-cas9", fmt(mix.cas9Pmol, 1) + " pmol");
+    say("f4-cells-o", sci(mix.cells));
+    say("f4-ratio-o", fmt(state.ratio, 1) + " : 1");
+    html("f4-verdict", mix.matchesBook
+      ? "<p class='ok'>Exactly the protocol: 100 pmol guide and 20 pmol Cas9 for one million cells (Sect. 3.5 step 4, p. 56). The pointer sits on the zero mark.</p>"
+      : Math.abs(state.ratio - 5) < 0.05
+        ? "<p class='ok'>The protocol's 5:1 ratio, scaled to " + sci(mix.cells) + " cells. The pointer sits on the zero mark.</p>"
+        : "<p>This is " + fmt(state.ratio, 1) + ":1, not the 5:1 the protocol specifies. The pointer has swung off the zero mark.</p>");
+    say("f4-moved", Math.abs(state.ratio - 5) < 0.05
+      ? "Cells changed, so both pans changed together and the pointer did not move off zero."
+      : "Ratio changed, so only the guide pan moved and the pointer swung off zero.");
+  }
+
+  bind("f4-cells", (e) => { state.cells = +e.target.value;
+    document.getElementById("f4-cells-v").textContent = fmt(state.cells, 2) + " × 10⁶ cells"; draw(); });
+  bind("f4-ratio", (e) => { state.ratio = +e.target.value;
+    document.getElementById("f4-ratio-v").textContent = fmt(state.ratio, 1) + " : 1"; draw(); });
+  const r4 = document.getElementById("f4-reset");
+  if (r4) r4.addEventListener("click", () => { state.cells = 1; state.ratio = 5;
+    document.getElementById("f4-cells").value = 1; document.getElementById("f4-cells-v").textContent = "1.00 × 10⁶ cells";
+    document.getElementById("f4-ratio").value = 5; document.getElementById("f4-ratio-v").textContent = "5.0 : 1";
+    draw(); });
+  draw();
+}
+`;
+
+/* ---------------- Fig 5 ---------------- */
+export const F5 = `
+{
+  const FIG = "f5";
+  const fw = part(FIG, "floatW"), fa = part(FIG, "floatA"), bm = part(FIG, "beam");
+  const pl = part(FIG, "plunger"), needle = part(FIG, "needle"), moiMark = part(FIG, "moiMark");
+  const state = { wpre: 2.4e5, alb: 4.8e5, cells: 2e5, vol: 0.1, moi: 0.2 };
+  const setNeedle = follower(() => 0, (v) => needle.setAttribute("d", needleOf(P, DIAL, DIAL_TOP, DIAL_R, v)));
+
+  const hOf = (q) => 6 + COL_H * clamp(Math.log10(Math.max(q, 1e3) / 1e3) / 3.2, 0, 0.94);
+
+  function draw() {
+    const v = vectorCopyNumber(state.wpre, state.alb);
+    const t = v.vcn === null ? { titre: null } : transductionTitre(state.cells, v.vcn, state.vol);
+    const m = t.titre ? moiPlan(t.titre, state.cells, state.moi) : { volumeMl: null };
+    const zw = hOf(state.wpre), za = hOf(state.alb);
+    fw.innerHTML = floatSvg(WP, zw);
+    fa.innerHTML = floatSvg(AL, za);
+    bm.innerHTML = beamSvg(zw, za);
+    pl.innerHTML = plungerSvg(clamp(state.vol / 1.0, 0.02, 0.98));
+    setNeedle(v.vcn === null ? 0 : clamp(v.vcn / 10, 0, 1));
+    // the detent wheel's pointer
+    const ang = Math.PI * 0.1 + (clamp(state.moi, 0.05, 1) / 1) * Math.PI * 1.2;
+    moiMark.setAttribute("d", lineOnTop([WHEEL[0], WHEEL[1]],
+      [WHEEL[0] + Math.sin(ang) * (WHEEL_R - 3), WHEEL[1] - Math.cos(ang) * (WHEEL_R - 3)], 12.6, P));
+
+    readout(FIG, v.vcn === null ? v.note
+      : "VCN " + fmt(v.vcn, 2) + " · titre " + sci(t.titre) + " TU/mL");
+    say("f5-vcn", v.vcn === null ? "—" : fmt(v.vcn, 2) + " per cell");
+    say("f5-titre", t.titre === null ? "—" : sci(t.titre) + " TU/mL");
+    say("f5-moivol", m.volumeMl === null ? "—" : fmt(m.volumeMl * 1000, 1) + " µL");
+    if (t.titre) {
+      say("f5-p0", fmt(100 * m.pUntransduced, 1) + "%");
+      say("f5-p1", fmt(100 * m.pSingle, 1) + "%");
+      say("f5-p2", fmt(100 * m.pMultiple, 1) + "%");
+    }
+    html("f5-verdict", v.vcn === null
+      ? "<p>" + v.note + "</p>"
+      : m.inBookRange
+        ? "<p class='ok'>MOI " + fmt(state.moi, 2) + " is inside the 0.1–0.3 band Sect. 3.8 uses for Cas9 lines: " +
+          fmt(100 * m.pSingle, 1) + "% of cells take exactly one particle and " + fmt(100 * m.pMultiple, 1) + "% take more than one.</p>"
+        : "<p>MOI " + fmt(state.moi, 2) + " is outside the 0.1–0.3 band Sect. 3.8 uses: " +
+          fmt(100 * m.pMultiple, 1) + "% of cells would take more than one particle, so the line would not be uniform.</p>");
+    say("f5-moved", "Volume down, so copies per cell fall — but the titre, a property of the stock, barely moves.");
+  }
+
+  const S5 = (id, key, fmtv, mul) => bind(id, (e) => {
+    state[key] = +e.target.value * (mul || 1);
+    document.getElementById(id + "-v").textContent = fmtv(state[key]); draw(); });
+  S5("f5-wpre", "wpre", (x) => sci(x) + " copies");
+  S5("f5-alb", "alb", (x) => sci(x) + " copies");
+  S5("f5-cells", "cells", (x) => sci(x) + " cells");
+  S5("f5-vol", "vol", (x) => fmt(x, 3) + " mL");
+  S5("f5-moi", "moi", (x) => fmt(x, 2));
+  const r5 = document.getElementById("f5-reset");
+  if (r5) r5.addEventListener("click", () => {
+    state.wpre = 2.4e5; state.alb = 4.8e5; state.cells = 2e5; state.vol = 0.1; state.moi = 0.2;
+    document.getElementById("f5-wpre").value = 2.4e5; document.getElementById("f5-wpre-v").textContent = sci(2.4e5) + " copies";
+    document.getElementById("f5-alb").value = 4.8e5; document.getElementById("f5-alb-v").textContent = sci(4.8e5) + " copies";
+    document.getElementById("f5-cells").value = 2e5; document.getElementById("f5-cells-v").textContent = sci(2e5) + " cells";
+    document.getElementById("f5-vol").value = 0.1; document.getElementById("f5-vol-v").textContent = "0.100 mL";
+    document.getElementById("f5-moi").value = 0.2; document.getElementById("f5-moi-v").textContent = "0.20";
+    draw();
+  });
+  draw();
+}
+`;
+
+/* ---------------- Fig 6 ---------------- */
+export const F6 = `
+{
+  const FIG = "f6";
+  const halfR = part(FIG, "halfR"), needle = part(FIG, "needle");
+  const gOn = part(FIG, "lensGon"), gOff = part(FIG, "lensGoff");
+  const rOn = part(FIG, "lensRon"), rOff = part(FIG, "lensRoff");
+  const state = { asred: 48, egfp: 12 };
+  const setMesh = follower(() => 0, (v) => {
+    halfR.setAttribute("transform", translateAlong(P, [-v * TONGUE, 0, 0]));
+  });
+  const setNeedle = follower(() => 0, (v) => needle.setAttribute("d", needleOf(P, DIAL, DIAL_TOP, DIAL_R, v)));
+
+  function draw() {
+    if (state.egfp > state.asred) { state.egfp = state.asred;
+      const el = document.getElementById("f6-egfp"); if (el) el.value = state.egfp;
+      document.getElementById("f6-egfp-v").textContent = fmt(state.egfp, 1) + "% of cells"; }
+    const c = cCheckActivity(state.egfp, state.asred);
+    const act = c.activity === null ? 0 : c.activity;
+    setMesh(clamp(act / 100, 0, 1));
+    setNeedle(clamp(act / 100, 0, 1));
+    show(rOn, state.asred > 0); show(rOff, state.asred <= 0);
+    show(gOn, act > 0 && state.asred > 0); show(gOff, !(act > 0 && state.asred > 0));
+
+    readout(FIG, c.activity === null ? "no AsRED⁺ cells — nothing to normalise to"
+      : "activity " + fmt(act, 1) + "% of transfected cells");
+    say("f6-asred-o", fmt(state.asred, 1) + "%");
+    say("f6-egfp-o", fmt(state.egfp, 1) + "%");
+    say("f6-act", c.activity === null ? "—" : fmt(act, 1) + "%");
+    html("f6-verdict", c.activity === null
+      ? "<p>" + c.note + " The well is uninterpretable, whatever the guide did.</p>"
+      : "<p>Of the " + fmt(state.asred, 1) + "% of cells that took the reporter, " + fmt(act, 1) +
+        "% repaired the cut by single-strand annealing. Raise or lower the transfection and the green count " +
+        "moves with it, but this number does not.</p>");
+    say("f6-moved", "Transfection changed, so the green count moved and the ratio stayed put — which is what the red lamp is for.");
+  }
+
+  bind("f6-asred", (e) => { state.asred = +e.target.value;
+    document.getElementById("f6-asred-v").textContent = fmt(state.asred, 1) + "% of cells"; draw(); });
+  bind("f6-egfp", (e) => { state.egfp = +e.target.value;
+    document.getElementById("f6-egfp-v").textContent = fmt(state.egfp, 1) + "% of cells"; draw(); });
+  const r6 = document.getElementById("f6-reset");
+  if (r6) r6.addEventListener("click", () => { state.asred = 48; state.egfp = 12;
+    document.getElementById("f6-asred").value = 48; document.getElementById("f6-asred-v").textContent = "48.0% of cells";
+    document.getElementById("f6-egfp").value = 12; document.getElementById("f6-egfp-v").textContent = "12.0% of cells";
+    draw(); });
+  draw();
+}
+`;
+
+export const QUIZ = `
+document.querySelectorAll("[data-quiz]").forEach((box) => {
+  const fb = box.querySelector("[data-feedback]");
+  box.querySelectorAll("button[data-ok]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      box.querySelectorAll("button[data-ok]").forEach((b) => b.removeAttribute("data-picked"));
+      btn.setAttribute("data-picked", "true");
+      const ok = btn.dataset.ok === "true";
+      fb.dataset.ok = String(ok);
+      fb.innerHTML = "<strong>" + (ok ? "That's right." : "Not quite.") + "</strong> " + btn.dataset.why;
+      fb.hidden = false;
+    });
+  });
+});
+document.querySelectorAll("[data-reveal]").forEach((btn) => {
+  const target = document.getElementById(btn.dataset.reveal);
+  btn.addEventListener("click", () => {
+    const open = target.hidden;
+    target.hidden = !open;
+    btn.textContent = open ? "Hide" : btn.dataset.label;
+  });
+});
+`;
+
+/* ---------------- Fig 7 — Chapter 2 detection rack ---------------- */
+export const F7 = `
+{
+  const FIG = "f7";
+  const carts = part(FIG, "cartridges"), bars = part(FIG, "bars");
+  const rail = part(FIG, "rail"), vial = part(FIG, "vial");
+  const ORDER = ["mse", "tide", "idaa", "hrm", "dropoff", "surrogate", "tangs"];
+  const state = { sample: 1, need: "profile" };
+
+  // the cartridges never change, so draw them once
+  carts.innerHTML = ORDER.map((id, i) => {
+    const m = DETECTION_METHODS.find((x) => x.id === id);
+    return cartridgeSvg(i, m.kind === "spectrum" ? "spectrum" : m.kind === "presence" ? "presence" : "overall");
+  }).join("");
+
+  function draw() {
+    const row = IDAA_TABLE[clamp(state.sample, 0, IDAA_TABLE.length - 1)];
+    const reports = ORDER.map((id) => methodReport(row, id));
+    bars.innerHTML = reports.map((r, i) =>
+      r.pct === null ? blankSvg(i) : barSvg(i, r.pct, r.shortfall > 0.05)).join("");
+    rail.innerHTML = railSvg(row.total);
+    vial.innerHTML = vialSvg((state.sample / SAMPLES) * Math.PI * 2);
+
+    const worst = reports.filter((r) => r.pct !== null).sort((a, b) => b.shortfall - a.shortfall)[0];
+    readout(FIG, row.figure + " · truth " + fmt(row.total, 1) + "% · worst miss " +
+      fmt(worst.shortfall, 1) + "% (" + worst.method.name + ")");
+    say("f7-sample-o", row.figure + " — " + row.cells);
+    say("f7-truth", fmt(row.total, 1) + "%");
+
+    html("f7-list", reports.map((r, i) =>
+      '<li class="bay" data-short="' + (r.shortfall > 0.05) + '" data-fits="' + methodFits(r.method.id, state.need) + '">' +
+      '<span class="bay-n">' + (i + 1) + '</span>' +
+      '<span class="bay-k">' + r.method.name + '</span>' +
+      '<span class="bay-v">' + (r.pct === null
+        ? (r.method.kind === "presence" ? "detected, no number" : "no number, no profile")
+        : fmt(r.pct, 1) + "%") + '</span>' +
+      '<span class="bay-d">' + (r.shortfall > 0.05 ? "misses " + fmt(r.shortfall, 1) + " points" : "&nbsp;") + '</span>' +
+      '<span class="bay-l">' + r.method.limit + ' <em>' + r.method.ref + '</em></span></li>').join(""));
+
+    const fits = DETECTION_METHODS.filter((m) => methodFits(m.id, state.need));
+    html("f7-fits", "<p>For <strong>" + document.querySelector('#f7-need option:checked').textContent +
+      "</strong>, the chapter leaves you with: " +
+      (fits.length ? fits.map((m) => m.name).join(", ") : "none of the seven") + ".</p>");
+    say("f7-moved", worst.shortfall > 1
+      ? worst.method.name + " falls short of the rail, so this sample has events its method cannot resolve."
+      : "Every bay reaches the rail: nothing in this sample hides from any of these methods.");
+  }
+
+  bind("f7-sample", (e) => { state.sample = +e.target.value;
+    document.getElementById("f7-sample-v").textContent = IDAA_TABLE[state.sample].figure; draw(); });
+  bind("f7-need", (e) => { state.need = e.target.value; draw(); });
+  document.getElementById("f7-reset")?.addEventListener("click", () => {
+    state.sample = 1; state.need = "profile";
+    document.getElementById("f7-sample").value = 1;
+    document.getElementById("f7-sample-v").textContent = IDAA_TABLE[1].figure;
+    document.getElementById("f7-need").value = "profile";
+    draw();
+  });
+  draw();
+}
+`;
+
+/* ---------------- the guide carried out of Chapter 1 ---------------- */
+export const GUIDE_WRITER = `
+{
+  // Chapter 1's bench is the only place a guide is chosen, so it is the
+  // only place that writes the passport the later chapters read.
+  const save = () => {
+    const nucEl = document.getElementById("f1-nuc"), siteEl = document.getElementById("f1-site");
+    if (!nucEl) return;
+    const key = nucEl.value;
+    const nuc = NUCLEASE[key];
+    const list = findPamSites(F1_SEQ, key, nuc.spacer);
+    if (!list.length) return;
+    const site = list[Math.min(+siteEl.value || 0, list.length - 1)];
+    const geom = cutGeometry(site, key);
+    guide.write({
+      nuclease: nuc.name,
+      pam: F1_SEQ.slice(site.pamIndex, site.pamIndex + nuc.pam.length),
+      pamBase: site.pamIndex + 1,
+      spacer: site.protospacer.length,
+      protospacer: site.protospacer,
+      seed: seedOf(site, key),
+      ends: geom.overhang ? geom.overhang + " nt 5′ overhang" : "blunt ends",
+      cutText: geom.overhang
+        ? "staggered, between bases " + geom.topCut + "/" + (geom.topCut + 1) + " and " + geom.bottomCut + "/" + (geom.bottomCut + 1)
+        : "blunt, between bases " + geom.topCut + " and " + (geom.topCut + 1)
+    });
+  };
+  ["f1-nuc", "f1-site"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) { el.addEventListener("input", save); el.addEventListener("change", save); }
+  });
+  document.getElementById("f1-reset")?.addEventListener("click", () => setTimeout(save, 0));
+  save();
+}
+`;

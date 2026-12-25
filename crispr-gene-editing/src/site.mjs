@@ -1,0 +1,202 @@
+/* Builds the whole lesson: a contents page plus one page per Part. */
+import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
+import * as k from "./vendor/anatomy/iso-kit.mjs";
+import { kitScript } from "./vendor/anatomy/inline-kit.mjs";
+import { en as T, BOOK } from "./content.mjs";
+import * as L from "./live.mjs";
+import { ENGINE } from "./engine.mjs";
+import { IDAA_TABLE } from "./models.mjs";
+import * as F1 from "./fig1.mjs"; import * as F2 from "./fig2.mjs"; import * as F3 from "./fig3.mjs";
+import * as F4 from "./fig4.mjs"; import * as F5 from "./fig5.mjs"; import * as F6 from "./fig6.mjs";
+import * as F7 from "./fig7.mjs";
+import { CSS } from "./style.mjs";
+import { slider, choice, readoutRow, q } from "./ui.mjs";
+import { PARTS } from "./parts.mjs";
+
+const theme = process.argv.includes("--light") ? "light" : "dark";
+const OUT = process.argv.includes("--light") ? "dist-light" : "..";
+mkdirSync(OUT, { recursive: true });
+process.chdir(import.meta.dirname);
+const suffix = theme === "light" ? "-light" : "";
+const page = (name) => name + suffix + ".html";
+
+const MODELS = readFileSync(new URL("./models.mjs", import.meta.url), "utf8")
+  .replace(/^export \{[\s\S]*?\};\s*$/m, "");
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/* controls and questions live in ui.mjs */
+
+const symbolTable = (rows) => `<table class="sym"><thead><tr><th>Symbol</th><th>What it is</th><th>Units and values</th></tr></thead><tbody>${
+  rows.map(([a, b, c]) => `<tr><td><code>${a}</code></td><td>${b}</td><td>${c}</td></tr>`).join("")}</tbody></table>`;
+
+const predict = (id, qq, a) => `
+<div class="predict">
+  <h4>${T.ui.predict}</h4><p>${qq}</p>
+  <button type="button" class="reveal" data-reveal="${id}" data-label="${T.ui.reveal}">${T.ui.reveal}</button>
+  <div class="predict-a" id="${id}" hidden><p>${a}</p></div>
+</div>`;
+
+export const timeline = (id, steps) => `
+<div class="tl" id="${id}">
+  <div class="tl-head"><span class="tl-day" data-day></span><strong data-step-title></strong></div>
+  <input type="range" min="0" max="${steps.length - 1}" step="1" value="0" aria-label="Protocol day">
+  <div class="tl-marks" data-marks></div>
+  <div class="tl-body" data-step-body></div>
+</div>`;
+
+
+
+
+/* ---------- a protocol timeline ---------- */
+
+
+/* ---------- a chapter section ---------- */
+export function section(s) {
+  const t = s.t;
+  return `
+<section class="chapter" id="${s.id}">
+  <header class="chapter-head">
+    <p class="chapter-ref"><span class="chnum">Chapter ${s.chapter}</span> ${t.ref}</p>
+    <h2>${t.heading}</h2>
+  </header>
+  <div class="prose"><p>${t.problem}</p></div>
+  ${s.guideLine ? `<p class="carry" data-needs-guide hidden>${s.guideLine}</p>` : ""}
+  ${predict(s.id + "-predict", t.predictQ, t.predictA)}
+  <h3>${T.ui.interact}</h3>
+  <div class="figwrap" data-fig="${s.id}">
+    ${k.plateHtml({ fig: t.fig, title: t.title, hint: t.hint, readout: "—", keys: s.keys,
+      caption: t.caption, body: `<div class="iso-stage">${s.svg}</div>` })}
+  </div>
+  <p class="dragnote">Drag across the figure, or focus it and use the arrow keys, to move ${s.dragLabel}. Shift steps faster.</p>
+  ${s.timeline || ""}
+  <div class="panel">
+    <div class="controls">${s.controls}
+      <button type="button" class="reset" id="${s.id}-reset">${T.ui.reset}</button></div>
+    <div class="readouts" aria-live="polite">${s.readouts}
+      <p class="moved" id="${s.id}-moved"></p></div>
+  </div>
+  <h3>${T.ui.theory}</h3>
+  <div class="prose"><p>${t.theory}</p></div>
+  ${symbolTable(t.symbols)}
+  <h3>${T.ui.work}</h3>
+  <div class="work">${s.work}</div>
+  <h3>${T.ui.check}</h3>
+  ${s.questions.join("\n")}
+  <div class="recap">
+    <p><strong>${T.ui.recap}</strong> ${t.recap}</p>
+    <p class="next"><strong>${T.ui.next}</strong> ${t.next}</p>
+  </div>
+</section>`;
+}
+
+/* ---------- page chrome ---------- */
+const nav = (current) => `
+<nav class="partnav" aria-label="Parts">
+  <a href="${page("index")}" class="pn-home">Contents</a>
+  ${PARTS.map((p, i) => `<a href="${page("part-" + (i + 1))}"${current === i + 1 ? ' aria-current="page"' : ""}>
+     <b>Part ${p.roman}</b><span>${p.short}</span></a>`).join("")}
+  <button type="button" class="themeb" data-theme-toggle aria-pressed="false">Light</button>
+</nav>`;
+
+const passport = `
+<div class="passport" data-passport aria-live="polite"></div>`;
+
+const progress = (ids, label) => `
+<div class="prog" data-progress="${ids.join(",")}">
+  <span class="prog-l">${label}</span>
+  <span class="prog-bar" data-bar><i></i></span>
+  <span class="prog-c" data-count></span>
+</div>`;
+
+function shell({ title, search, body, script, current }) {
+  let html = k.pageHtml({ title, theme, body, script, width: 1200 });
+  html = html.replace("</title>", `</title>\n<meta name="claude:search" content="${esc(search)}">`);
+  html = html.replace("</style>", CSS + "\n</style>");
+  html = html.replace(`class="iso" data-theme`, `class="iso lesson" data-theme`);
+  void current;
+  return html;
+}
+
+/* ---------- build each part ---------- */
+const FIGS = { f1: F1, f2: F2, f3: F3, f4: F4, f5: F5, f6: F6, f7: F7 };
+const LIVE = { f1: L.F1, f2: L.F2, f3: L.F3, f4: L.F4, f5: L.F5, f6: L.F6, f7: L.F7 };
+const scope = (consts, live) => "{\n" + consts + "\nconst at = (p) => iso(p, P);\n" + live + "\n}\n";
+
+for (let i = 0; i < PARTS.length; i++) {
+  const part = PARTS[i];
+  if (!part.sections || !part.sections.length) continue;
+  const secs = part.sections.map((s) => section(s)).join("\n");
+  const qids = part.sections.flatMap((s) => s.qids);
+  const body = `
+<div class="wrap">
+  ${nav(i + 1)}
+  <header class="parthead">
+    <p class="kicker">Part ${part.roman} of five · ${part.sections.length} chapter${part.sections.length === 1 ? "" : "s"}</p>
+    <h1>${part.title}</h1>
+    <p class="standfirst">${part.standfirst}</p>
+    ${passport}
+    ${progress(qids, "This part")}
+  </header>
+  ${secs}
+  <footer class="colophon">
+    <h2>Sources for this part</h2>
+    <ul>${part.sources.map((x) => `<li>${x}</li>`).join("")}</ul>
+    <p>${T.safety}</p>
+    <p class="nextpart">${i + 1 < PARTS.length
+      ? `<a href="${page("part-" + (i + 2))}">Next: Part ${PARTS[i + 1].roman} — ${PARTS[i + 1].title}</a>`
+      : `<a href="${page("index")}">Back to contents</a>`}</p>
+  </footer>
+</div>`;
+  const live = part.sections.map((s) => scope(FIGS[s.id].liveSource(), LIVE[s.id])).join("\n");
+  const drags = part.sections.map((s) =>
+    `makeDraggable(${JSON.stringify(s.id)}, ${JSON.stringify(s.drag)});`).join("\n");
+  const extras = part.sections.map((s) => s.extraLive || "").join("\n") +
+    (part.sections.some((s) => s.id === "f1") ? L.GUIDE_WRITER : "");
+  const script = [kitScript(), MODELS, ENGINE, L.PRELUDE,
+    part.preLive || "", live, extras,
+    "theme.init(); guide.paint(); score.paint(); wireQuestions();", drags].join("\n");
+  writeFileSync(`${OUT}/${page("part-" + (i + 1))}`,
+    shell({ title: `${part.title} — CRISPR gene editing`, search: part.search, body, script, current: i + 1 }));
+  console.log("wrote", `${OUT}/${page("part-" + (i + 1))}`);
+}
+
+/* ---------- the contents page ---------- */
+const allQids = PARTS.flatMap((p) => (p.sections || []).flatMap((s) => s.qids));
+const contents = `
+<div class="wrap">
+  <header class="masthead">
+    <p class="kicker">${T.kicker}</p>
+    <h1>${T.title}</h1>
+    <p class="standfirst">${T.standfirst}</p>
+    <p class="meta">Built from ${T.sourceLine} <a href="${BOOK.doi}">${BOOK.doi}</a></p>
+    <p class="safety">${T.safety}</p>
+    ${passport}
+    ${progress(allQids, "All five parts")}
+    <p class="meta"><button type="button" class="reveal" data-reset-score>Clear my answers</button></p>
+  </header>
+  <p class="meta"><button type="button" class="themeb" data-theme-toggle aria-pressed="false">Light</button></p>
+  <ol class="toc-parts">
+    ${PARTS.map((p, i) => `<li>
+      <a href="${page("part-" + (i + 1))}" class="tp">
+        <span class="tp-roman">${p.roman}</span>
+        <span class="tp-body"><b>${p.title}</b><span class="tp-sub">${p.standfirst}</span>
+        <span class="tp-ch">${p.chapterList}</span></span>
+      </a>
+      ${p.sections && p.sections.length ? progress(p.sections.flatMap((s) => s.qids), "Part " + p.roman) : '<p class="tp-soon">In preparation</p>'}
+    </li>`).join("")}
+  </ol>
+  <footer class="colophon">
+    <h2>About this lesson</h2>
+    <p>${T.scopeNote}</p>
+    <p>${T.safety}</p>
+  </footer>
+</div>`;
+writeFileSync(`${OUT}/${page("index")}`, shell({
+  title: T.pageTitle,
+  search: "Contents page for an interactive lesson on CRISPR gene editing in five parts, built from the " +
+    "Methods in Molecular Biology protocols book. Each part holds several chapters, each driven by an " +
+    "isometric instrument you operate by dragging or with sliders. Tracks your progress across all parts.",
+  body: contents,
+  script: [ENGINE, "theme.init(); guide.paint(); score.paint(); wireQuestions();"].join("\n")
+}));
+console.log("wrote", `${OUT}/${page("index")}`);

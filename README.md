@@ -5,7 +5,10 @@ Interactive biology lessons. Each lesson has its own folder and runs in a web br
 | Lesson | What it covers | Languages |
 |---|---|---|
 | [Plant genotyping](plant-genotyping/) | DNA fingerprinting of plants: finding markers, gels, allele calling, variety identification, seed collections, similarity trees and breeding | English, Tagalog, Spanish, Portuguese |
+| [CRISPR gene editing](crispr-gene-editing/) | Guide design, PAM and cut geometry, indel detection methods, TIDE decomposition, IDAA fingerprints, RNP stoichiometry, surrogate reporters, delivery, therapy and library screening | English |
 
 ![The plant genotyping bench](plant-genotyping/images/bench.png)
+
+![The CRISPR detection rack](crispr-gene-editing/images/detection-rack.png)
 
 To use a lesson, download this repository (**Code**, then **Download ZIP**), unzip it, and open the `index.html` in the lesson's folder.

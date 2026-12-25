@@ -1,0 +1,536 @@
+/* Models for the CRISPR interactive lesson.
+   Pure functions: inputs in, all outputs out. No drawing code here.
+   Book = Luo Y (ed.) CRISPR Gene Editing: Methods and Protocols,
+   Methods in Molecular Biology vol. 1961, Humana Press 2019. */
+
+/* ---------------------------------------------------------------
+   1. Nuclease geometry  — Ch. 1, Table 1 and Sects. 2-5, pp. 4-7
+   SpCas9: PAM 5'-NGG-3' on the 3' side of the 20 nt protospacer;
+           blunt cut 3 nt upstream of the PAM.
+   SaCas9: smaller, better packaged in AAV (Ch. 1, p. 5).
+   Cpf1  : type V, PAM 5'-TTTN on the 5' side; staggered cut leaving
+           a 5 nt 5' overhang, 18-23 nt away from the PAM.
+   --------------------------------------------------------------- */
+const NUCLEASE = {
+  spcas9: { name: 'SpCas9',  pam: 'NGG',  pamSide: 3, ends: 'blunt',    cutFromPam: 3,  overhang: 0, spacer: 20 },
+  sacas9: { name: 'SaCas9',  pam: 'NNGRRT', pamSide: 3, ends: 'blunt',  cutFromPam: 3,  overhang: 0, spacer: 21 },
+  cpf1:   { name: 'Cpf1',    pam: 'TTTN', pamSide: 5, ends: 'staggered', cutFromPam: 18, overhang: 5, spacer: 23 }
+};
+
+const IUPAC = { A:'A', C:'C', G:'G', T:'T', N:'ACGT', R:'AG', Y:'CT' };
+
+function pamMatches(seq, i, pam) {
+  if (i + pam.length > seq.length) return false;
+  for (let k = 0; k < pam.length; k++) {
+    if (!IUPAC[pam[k]].includes(seq[i + k])) return false;
+  }
+  return true;
+}
+
+function findPamSites(seq, nucKey, spacerLen) {
+  const nuc = NUCLEASE[nucKey];
+  const out = [];
+  for (let i = 0; i <= seq.length - nuc.pam.length; i++) {
+    if (!pamMatches(seq, i, nuc.pam)) continue;
+    let pStart, pEnd; // protospacer, half-open [pStart, pEnd)
+    if (nuc.pamSide === 3) { pEnd = i; pStart = i - spacerLen; }
+    else { pStart = i + nuc.pam.length; pEnd = pStart + spacerLen; }
+    if (pStart < 0 || pEnd > seq.length) continue;
+    out.push({ pamIndex: i, protoStart: pStart, protoEnd: pEnd,
+               protospacer: seq.slice(pStart, pEnd) });
+  }
+  return out;
+}
+
+function gcPercent(s) {
+  if (!s.length) return 0;
+  let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++;
+  return (100 * n) / s.length;
+}
+
+/* Cut positions, expressed as the number of bases from the start of seq
+   at which the backbone is broken (break sits before that index). */
+function cutGeometry(site, nucKey) {
+  const nuc = NUCLEASE[nucKey];
+  if (nuc.pamSide === 3) {
+    const cut = site.pamIndex - nuc.cutFromPam;     // blunt, 3 nt upstream of PAM
+    return { ends: 'blunt', topCut: cut, bottomCut: cut, overhang: 0 };
+  }
+  const top = site.protoStart + nuc.cutFromPam;      // 18 nt from PAM on the top strand
+  return { ends: "staggered, 5' overhang", topCut: top,
+           bottomCut: top + nuc.overhang, overhang: nuc.overhang };
+}
+
+/* The seed: the 5 bp immediately 5' of the PAM, Ch. 1 Sect. 4, p. 6 ref [23]. */
+function seedOf(site, nucKey) {
+  const nuc = NUCLEASE[nucKey];
+  return nuc.pamSide === 3 ? site.protospacer.slice(-5) : site.protospacer.slice(0, 5);
+}
+
+/* The book states design rules, not a score. We report each rule's status,
+   and never invent a number the book does not give. Ch. 1 Sect. 4, p. 6. */
+function designRules(site, nucKey) {
+  const sp = site.protospacer, seed = seedOf(site, nucKey), gc = gcPercent(sp);
+  const firstAfterPam = NUCLEASE[nucKey].pamSide === 3 ? sp[sp.length - 1] : sp[0];
+  const fifthAfterPam = NUCLEASE[nucKey].pamSide === 3 ? sp[sp.length - 5] : sp[4];
+  const uRich = (seed.match(/T/g) || []).length;
+  return [
+    { id: 'seed',  label: 'U-rich seed',
+      detail: `${uRich}/5 T in the seed ${seed}`,
+      met: uRich >= 2,
+      note: 'Book rule 1: a U-rich seed lowers sgRNA abundance and raises specificity.' },
+    { id: 'gc',    label: 'GC content away from mid-range',
+      detail: `${gc.toFixed(0)}% GC over ${sp.length} nt`,
+      met: gc >= 65 || gc <= 35,
+      note: 'Book rule 3: exceptionally high or low GC raises activity.' },
+    { id: 'g1',    label: 'G as the first base after the PAM',
+      detail: `base 1 after PAM is ${firstAfterPam}`,
+      met: firstAfterPam === 'G',
+      note: 'Book rule 3: G is preferred at the first position after the PAM.' },
+    { id: 'c5',    label: 'C at the fifth position after the PAM',
+      detail: `base 5 after PAM is ${fifthAfterPam}`,
+      met: fifthAfterPam === 'C',
+      note: 'Book rule 3: C is preferred at the fifth position after the PAM.' }
+  ];
+}
+
+/* Mismatch tolerance, Ch. 1 Sect. 4, p. 6 rule 2 plus ref [24]:
+   mismatches are tolerated better at the 5' end of the sgRNA, and
+   5'-truncated guides of 17-18 nt stay efficient with less off-target cutting. */
+function mismatchVerdict(positionFromPam, spacerLen) {
+  const inSeed = positionFromPam <= 5;
+  return {
+    inSeed,
+    zone: inSeed ? 'seed (PAM-proximal)' : "PAM-distal 5' end",
+    tolerated: !inSeed,
+    truncationOk: spacerLen >= 17,
+    text: inSeed
+      ? 'A mismatch inside the seed is poorly tolerated, so this off-target is unlikely to be cut.'
+      : "A mismatch at the 5' end is tolerated, so this off-target may still be cut."
+  };
+}
+
+/* ---------------------------------------------------------------
+   2. TIDE — Ch. 3 Sects. 3.4-3.5 and Notes 9-12, pp. 37-42.
+   The composite Sanger trace is a linear combination of the control
+   trace shifted by each indel size. TIDE recovers the coefficients by
+   non-negative linear modelling and reports R-squared as goodness of fit.
+   We rebuild that pipeline so the learner can drive it.
+   --------------------------------------------------------------- */
+
+/* A deterministic pseudo-random generator, so a given seed always
+   gives the same trace and the learner can compare runs fairly. */
+function rng(seed) {
+  let s = seed >>> 0 || 1;
+  return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+}
+
+/* Control trace: one peak-height vector of 4 channels (A,C,G,T) per base. */
+function makeControlTrace(nBases, seed) {
+  const r = rng(seed), trace = [], bases = [];
+  for (let i = 0; i < nBases; i++) {
+    const b = Math.floor(r() * 4);
+    const col = [0, 0, 0, 0];
+    for (let k = 0; k < 4; k++) col[k] = k === b ? 0.90 + 0.10 * r() : 0.02 * r();
+    trace.push(col); bases.push('ACGT'[b]);
+  }
+  return { trace, bases };
+}
+
+/* Shift the control trace by k bases; k < 0 is a deletion, k > 0 an insertion.
+   Outside the known trace we fall back to a flat, uninformative column. */
+function shiftTrace(trace, k, start, len) {
+  const out = [];
+  for (let i = 0; i < len; i++) {
+    const j = start + i - k;
+    out.push(j >= 0 && j < trace.length ? trace[j] : [0.25, 0.25, 0.25, 0.25]);
+  }
+  return out;
+}
+
+function flatten(cols) {
+  const v = new Float64Array(cols.length * 4);
+  for (let i = 0; i < cols.length; i++) for (let k = 0; k < 4; k++) v[i * 4 + k] = cols[i][k];
+  return v;
+}
+
+/* Lawson-Hanson non-negative least squares. A is m x n (column-major array
+   of Float64Array columns), b is length m. Returns x >= 0 minimising |Ax-b|. */
+function nnls(cols, b, maxIter) {
+  const n = cols.length, m = b.length;
+  const x = new Float64Array(n), P = new Array(n).fill(false);
+  const w = new Float64Array(n);
+  const resid = new Float64Array(m);
+  const iters = maxIter || 3 * n;
+  const mul = (xv) => { const r = new Float64Array(m);
+    for (let j = 0; j < n; j++) { const xv_j = xv[j]; if (!xv_j) continue;
+      const c = cols[j]; for (let i = 0; i < m; i++) r[i] += c[i] * xv_j; } return r; };
+
+  for (let it = 0; it < iters; it++) {
+    const Ax = mul(x);
+    for (let i = 0; i < m; i++) resid[i] = b[i] - Ax[i];
+    let best = -1, bw = 1e-12;
+    for (let j = 0; j < n; j++) {
+      if (P[j]) { w[j] = 0; continue; }
+      let s = 0; const c = cols[j];
+      for (let i = 0; i < m; i++) s += c[i] * resid[i];
+      w[j] = s; if (s > bw) { bw = s; best = j; }
+    }
+    if (best < 0) break;
+    P[best] = true;
+    for (let inner = 0; inner < 60; inner++) {
+      const idx = []; for (let j = 0; j < n; j++) if (P[j]) idx.push(j);
+      const s = lstsq(idx.map(j => cols[j]), b, m);
+      let minv = Infinity, minAt = -1;
+      for (let t = 0; t < idx.length; t++) if (s[t] < 1e-12 && s[t] < minv) { minv = s[t]; minAt = t; }
+      if (minAt < 0) { const full = new Float64Array(n);
+        for (let t = 0; t < idx.length; t++) full[idx[t]] = s[t];
+        x.set(full); break; }
+      let alpha = Infinity;
+      for (let t = 0; t < idx.length; t++) {
+        if (s[t] >= 1e-12) continue;
+        const j = idx[t], d = x[j] - s[t];
+        if (d > 1e-18) alpha = Math.min(alpha, x[j] / d);
+      }
+      if (!isFinite(alpha)) alpha = 0;
+      for (let t = 0; t < idx.length; t++) {
+        const j = idx[t];
+        x[j] = x[j] + alpha * (s[t] - x[j]);
+        if (x[j] < 1e-12) { x[j] = 0; P[j] = false; }
+      }
+    }
+  }
+  return x;
+}
+
+/* Ordinary least squares on the active set, by normal equations with a
+   small ridge for numerical safety. */
+function lstsq(cols, b, m) {
+  const n = cols.length;
+  const G = [], h = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    G.push(new Float64Array(n));
+    let s = 0; for (let t = 0; t < m; t++) s += cols[i][t] * b[t];
+    h[i] = s;
+  }
+  for (let i = 0; i < n; i++) for (let j = i; j < n; j++) {
+    let s = 0; for (let t = 0; t < m; t++) s += cols[i][t] * cols[j][t];
+    if (i === j) s += 1e-9;
+    G[i][j] = s; G[j][i] = s;
+  }
+  // Gaussian elimination
+  const M = G.map((row, i) => { const r = new Float64Array(n + 1); r.set(row); r[n] = h[i]; return r; });
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r2 = c + 1; r2 < n; r2++) if (Math.abs(M[r2][c]) > Math.abs(M[p][c])) p = r2;
+    [M[c], M[p]] = [M[p], M[c]];
+    if (Math.abs(M[c][c]) < 1e-14) continue;
+    for (let r2 = 0; r2 < n; r2++) {
+      if (r2 === c) continue;
+      const f = M[r2][c] / M[c][c];
+      if (!f) continue;
+      for (let k = c; k <= n; k++) M[r2][k] -= f * M[c][k];
+    }
+  }
+  const out = new Float64Array(n);
+  for (let i = 0; i < n; i++) out[i] = Math.abs(M[i][i]) < 1e-14 ? 0 : M[i][n] / M[i][i];
+  return out;
+}
+
+/* trueSpectrum: { indelSize: fractionPercent, ... }, 0 means wild type.
+   maxIndel  : TIDE's indel size range, default 10 (Ch. 3 Note 10).
+   windowBp  : size of the decomposition window (Ch. 3 Note 9).
+   noisePct  : aberrant-signal noise, the thing Note 15 warns about. */
+function tideFit(opts) {
+  const trueSpectrum = opts.trueSpectrum;
+  const maxIndel = opts.maxIndel ?? 10;
+  const windowBp = opts.windowBp ?? 200;
+  const noisePct = opts.noisePct ?? 0;
+  const seed     = opts.seed ?? 12345;
+  const breakAt  = opts.breakAt ?? 220;
+
+  const traceLen = breakAt + windowBp + 60;
+  const { trace } = makeControlTrace(traceLen, seed);
+  const start = breakAt, len = windowBp;
+
+  // Build the observed composite trace from the true spectrum.
+  const obsCols = [];
+  for (let i = 0; i < len; i++) obsCols.push([0, 0, 0, 0]);
+  let totalFrac = 0;
+  for (const k of Object.keys(trueSpectrum)) totalFrac += trueSpectrum[k];
+  for (const kStr of Object.keys(trueSpectrum)) {
+    const k = parseInt(kStr, 10), f = trueSpectrum[kStr] / 100;
+    const sh = shiftTrace(trace, k, start, len);
+    for (let i = 0; i < len; i++) for (let c = 0; c < 4; c++) obsCols[i][c] += f * sh[i][c];
+  }
+  /* Aberrant-signal noise, the thing Ch. 3 Note 15 warns about. It is
+     zero-mean, so it is genuinely random error that averages out over a
+     wider decomposition window, which is what Note 9 is about. */
+  const r = rng(seed ^ 0x5eed);
+  for (let i = 0; i < len; i++) {
+    const e = [0, 0, 0, 0];
+    let mean = 0;
+    for (let c = 0; c < 4; c++) { e[c] = (r() - 0.5) * 2 * (noisePct / 100); mean += e[c]; }
+    mean /= 4;
+    for (let c = 0; c < 4; c++) obsCols[i][c] += e[c] - mean;
+  }
+  const b = flatten(obsCols);
+
+  // Models: every indel in {-maxIndel .. +maxIndel}, wild type included as shift 0.
+  const sizes = [], cols = [];
+  for (let k = -maxIndel; k <= maxIndel; k++) {
+    sizes.push(k);
+    cols.push(flatten(shiftTrace(trace, k, start, len)));
+  }
+  const x = nnls(cols, b);
+
+  // Goodness of fit, Ch. 3 Note 10.
+  let mean = 0; for (let i = 0; i < b.length; i++) mean += b[i]; mean /= b.length;
+  let ssRes = 0, ssTot = 0;
+  for (let i = 0; i < b.length; i++) {
+    let p = 0; for (let j = 0; j < cols.length; j++) { if (x[j]) p += cols[j][i] * x[j]; }
+    ssRes += (b[i] - p) ** 2; ssTot += (b[i] - mean) ** 2;
+  }
+  const r2 = ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 0;
+
+  const fitted = {};
+  let sum = 0; for (let j = 0; j < sizes.length; j++) sum += x[j];
+  for (let j = 0; j < sizes.length; j++) {
+    const pct = sum > 0 ? (100 * x[j]) / sum : 0;
+    if (pct > 0.5) fitted[sizes[j]] = pct;
+  }
+  const wildType = fitted[0] || 0;
+  // Ch. 3 Note 12: overall efficiency is the total fraction of DNA carrying
+  // a mutation around the break site, i.e. everything that is not wild type.
+  const overallEfficiency = 100 - wildType;
+  const unmodelled = Object.keys(trueSpectrum)
+    .map(Number).filter(k => Math.abs(k) > maxIndel);
+
+  return { fitted, wildType, overallEfficiency, r2, sizes,
+           unmodelled, reliable: r2 > 0.9, totalFracIn: totalFrac };
+}
+
+/* ---------------------------------------------------------------
+   3. IDAA — Ch. 4, Table 1, p. 50 and Fig. 2, p. 48.
+   A frameshift is any indel whose size is not a multiple of 3.
+   --------------------------------------------------------------- */
+const IDAA_TABLE = [
+  { id: '2c',       figure: 'Fig. 2c', cells: 'K562, in vitro transcribed gRNA #1',
+    wtBp: 339, total: 62.2, outOfFrame: 59.6,
+    indels: [{ size: 1, pct: 32.0 }, { size: -4, pct: 10.6 }, { size: -8, pct: 4.3 },
+             { size: -11, pct: 2.9 }, { size: -1, pct: 2.1 }] },
+  { id: '3a-lower', figure: 'Fig. 3a (lower)', cells: 'K562, gRNA #1 RNP',
+    wtBp: 431, total: 38.3, outOfFrame: 34.6,
+    indels: [{ size: 1, pct: 29.3 }, { size: -13, pct: 2.5 }, { size: -279, pct: 2.1 },
+             { size: -21, pct: 1.6 }, { size: -16, pct: 1.4 }] },
+  { id: '3b-upper', figure: 'Fig. 3b (upper)', cells: 'PBMC donor A, synCCR5 gRNA #1',
+    wtBp: 431, total: 76.5, outOfFrame: 67.2,
+    indels: [{ size: 1, pct: 44.5 }, { size: -1, pct: 5.0 }, { size: 2, pct: 4.3 },
+             { size: -279, pct: 3.9 }, { size: -16, pct: 3.8 }] },
+  { id: '3b-lower', figure: 'Fig. 3b (lower)', cells: 'PBMC donor B, synCCR5 gRNA #1',
+    wtBp: 431, total: 66.7, outOfFrame: 54.5,
+    indels: [{ size: 1, pct: 25.1 }, { size: -1, pct: 7.6 }, { size: -16, pct: 6.7 },
+             { size: -32, pct: 6.1 }, { size: -21, pct: 5.5 }] },
+  { id: '3c-upper', figure: 'Fig. 3c (upper)', cells: 'PBMC donor A, synCCR5 gRNA #2',
+    wtBp: 431, total: 66.3, outOfFrame: 34.5,
+    indels: [{ size: -15, pct: 13.1 }, { size: -5, pct: 6.9 }, { size: 1, pct: 5.2 },
+             { size: -1, pct: 5.0 }, { size: -12, pct: 4.2 }] },
+  { id: '3c-lower', figure: 'Fig. 3c (lower)', cells: 'CD34+ donor A, synCCR5 gRNA #2',
+    wtBp: 431, total: 89.0, outOfFrame: 42.3,
+    indels: [{ size: -5, pct: 27.9 }, { size: -15, pct: 22.0 }, { size: -3, pct: 7.0 },
+             { size: -6, pct: 5.4 }, { size: -12, pct: 5.1 }] }
+];
+
+function isFrameshift(size) { return size % 3 !== 0; }
+
+function idaaAnalyse(row) {
+  const listed = row.indels.map(d => ({
+    ...d,
+    ampliconBp: row.wtBp + d.size,
+    frameshift: isFrameshift(d.size),
+    frame: ((d.size % 3) + 3) % 3
+  }));
+  const listedOof = listed.filter(d => d.frameshift).reduce((s, d) => s + d.pct, 0);
+  const listedInFrame = listed.filter(d => !d.frameshift).reduce((s, d) => s + d.pct, 0);
+  const bookInFrame = +(row.total - row.outOfFrame).toFixed(10);
+  return {
+    listed,
+    listedOutOfFrame: +listedOof.toFixed(1),
+    listedInFrame: +listedInFrame.toFixed(1),
+    bookTotal: row.total,
+    bookOutOfFrame: row.outOfFrame,
+    bookInFrame: +bookInFrame.toFixed(1),
+    oofShareOfEdits: +((100 * row.outOfFrame) / row.total).toFixed(1),
+    wtRemaining: +(100 - row.total).toFixed(1),
+    // The five listed indels are the top five only, so listed sums must not
+    // exceed the book totals; they match exactly when the five are all there is.
+    consistentOof: listedOof <= row.outOfFrame + 0.05,
+    consistentInFrame: listedInFrame <= bookInFrame + 0.05,
+    exactInFrame: Math.abs(listedInFrame - bookInFrame) < 0.05
+  };
+}
+
+/* ---------------------------------------------------------------
+   4. RNP stoichiometry — Ch. 4 Sect. 3.5 step 4, p. 56.
+   gRNA : Cas9 = 5 : 1 by moles; for 1e6 cells, 100 pmol gRNA + 20 pmol Cas9.
+   --------------------------------------------------------------- */
+const RNP_CAS9_PMOL_PER_1E6 = 20;
+
+function rnpMix(cellsMillions, ratio) {
+  const cas9 = RNP_CAS9_PMOL_PER_1E6 * cellsMillions;
+  const grna = ratio * cas9;
+  return {
+    cells: cellsMillions * 1e6,
+    cas9Pmol: +cas9.toFixed(2),
+    grnaPmol: +grna.toFixed(2),
+    ratio,
+    matchesBook: Math.abs(cellsMillions - 1) < 1e-9 && Math.abs(ratio - 5) < 1e-9
+      && Math.abs(grna - 100) < 1e-9 && Math.abs(cas9 - 20) < 1e-9
+  };
+}
+
+/* ---------------------------------------------------------------
+   5. Lentiviral titre — Ch. 7 Sect. 3.4 steps 12-13 and Sect. 3.5,
+   pp. 100-101. The book gives the formulas without worked numbers.
+   --------------------------------------------------------------- */
+function vectorCopyNumber(wpreQuantity, albuminQuantity) {
+  if (albuminQuantity <= 0) return { vcn: null, note: 'Albumin signal is zero, so there is nothing to normalise to.' };
+  return { vcn: (wpreQuantity / albuminQuantity) * 2, note: null };
+}
+
+function transductionTitre(cellsDay2, vcn, virusVolumeMl) {
+  if (virusVolumeMl <= 0) return { titre: null, note: 'Virus volume must be above zero.' };
+  return { titre: (cellsDay2 * vcn) / virusVolumeMl, note: null };
+}
+
+function cfuPerMl(colonies, virusVolumeMl) {
+  if (virusVolumeMl <= 0) return { cfu: null, note: 'Virus volume must be above zero.' };
+  return { cfu: colonies / virusVolumeMl, note: null };
+}
+
+/* Ch. 7 Sect. 3.8: SpCas9 lines are made at MOI 0.1-0.3 so that most
+   transduced cells carry a single integration. */
+function moiPlan(titre, cells, targetMoi) {
+  if (!titre || titre <= 0) return { volumeMl: null, note: 'A titre above zero is needed.' };
+  const volumeMl = (targetMoi * cells) / titre;
+  return {
+    volumeMl,
+    inBookRange: targetMoi >= 0.1 && targetMoi <= 0.3,
+    // Poisson: at low MOI most transduced cells take exactly one particle.
+    pUntransduced: Math.exp(-targetMoi),
+    pSingle: targetMoi * Math.exp(-targetMoi),
+    pMultiple: 1 - Math.exp(-targetMoi) - targetMoi * Math.exp(-targetMoi),
+    note: null
+  };
+}
+
+/* Standard-curve arithmetic stated in Ch. 7 Sect. 3.4 steps 2-4, p. 99. */
+function standardCurveCheck() {
+  return {
+    topPointPerUl: 1e8 / 8,            // book: 1.25e7 molecules per uL
+    gdnaLowPerUl: 50 / 8,              // book: 6.25 ng/uL
+    gdnaHighPerUl: 100 / 8             // book: 12.5 ng/uL
+  };
+}
+
+/* ---------------------------------------------------------------
+   6. C-Check — Ch. 5 Sects. 3.5-3.6 and Fig. 3, pp. 73-75.
+   AsRED marks transfected cells; EGFP+AsRED+ marks cells that repaired
+   the split EGFP by single-strand annealing after a Cas9 cut.
+   --------------------------------------------------------------- */
+function cCheckActivity(egfpAsredPct, asredPct) {
+  if (asredPct <= 0) return { activity: null, note: 'No AsRED+ cells, so nothing was transfected and there is nothing to normalise to.' };
+  return { activity: (egfpAsredPct / asredPct) * 100, note: null };
+}
+
+function cCheckPlate(wellsPerCondition) {
+  return { cellsPerWell: 50000, format: '24-well', wells: wellsPerCondition,
+           molarRatio: 'Cas9 : gRNA : C-Check = 1 : 1 : 1', readAtHours: 48 };
+}
+
+
+export { NUCLEASE, findPamSites, gcPercent, cutGeometry, seedOf, designRules, mismatchVerdict, tideFit, IDAA_TABLE, isFrameshift, idaaAnalyse, rnpMix, vectorCopyNumber, transductionTitre, cfuPerMl, moiPlan, standardCurveCheck, cCheckActivity, cCheckPlate,
+  DETECTION_METHODS, methodReport, methodFits };
+
+/* ---------------------------------------------------------------
+   7. Choosing a detection method — Ch. 2, Sects. 2-8, pp. 17-20.
+   The chapter reviews seven ways to read CRISPR's footprints and
+   states what each one can and cannot resolve. Run one real sample
+   through all of them and the differences stop being abstract.
+   --------------------------------------------------------------- */
+const DETECTION_METHODS = [
+  { id: 'mse', name: 'Mismatch endonuclease', full: 'Surveyor nuclease / T7E1',
+    kind: 'overall', profile: false, floorPct: 5, blindTo1bp: false, clones: false, enriches: false,
+    says: 'Overall indel frequency only.',
+    limit: 'Ch. 2 calls these the gold standard for overall activity, but they give no indel profile. ' +
+           'Ch. 4 (p. 45) puts their sensitivity at 5-10%.',
+    ref: 'Ch. 2, Sect. 2' },
+  { id: 'tide', name: 'TIDE / TIDER', full: 'Sanger trace decomposition',
+    kind: 'spectrum', profile: true, floorPct: 0, blindTo1bp: false, clones: false, enriches: false,
+    says: 'Frequency of each indel size, and the base composition of a +1 insertion.',
+    limit: 'Ch. 2 calls it the most convenient, cost-effective and fastest of these. Needs two PCRs and ' +
+           'two Sanger reads, and a good R-squared (Ch. 3).',
+    ref: 'Ch. 2, Sect. 3' },
+  { id: 'idaa', name: 'IDAA', full: 'Indel detection by amplicon analysis',
+    kind: 'spectrum', profile: true, floorPct: 0, blindTo1bp: false, clones: false, enriches: false,
+    says: 'Frequency of each indel size, to single-base resolution.',
+    limit: 'Ch. 2 rates it similar to TIDE in sensitivity, reproducibility and cost, but notes TIDE ' +
+           'provides more: IDAA gives the size, not the sequence.',
+    ref: 'Ch. 2, Sect. 4' },
+  { id: 'hrm', name: 'High-resolution melting', full: 'HRM curve',
+    kind: 'presence', profile: false, floorPct: 0, blindTo1bp: false, clones: false, enriches: false,
+    says: 'That something changed. No frequency per indel type.',
+    limit: 'Ch. 2 states plainly that HRM cannot quantify the frequency of different types of indels.',
+    ref: 'Ch. 2, Sect. 5' },
+  { id: 'dropoff', name: 'Drop-Off assay', full: 'Droplet digital PCR',
+    kind: 'overall', profile: false, floorPct: 0.6, blindTo1bp: true, clones: true, enriches: false,
+    says: 'Overall indel frequency, and whether a clone is mono- or bi-allelic.',
+    limit: 'Because it reads a hybridising probe, Ch. 2 warns it may not distinguish a 1 bp indel from ' +
+           'wild type — and 1 bp indels are the commonest event, so it under-reports.',
+    ref: 'Ch. 2, Sect. 6' },
+  { id: 'surrogate', name: 'Surrogate reporter', full: 'C-Check and similar',
+    kind: 'activity', profile: false, floorPct: 0, blindTo1bp: false, clones: false, enriches: true,
+    says: 'A guide activity reading that tracks indel frequency. No profile at all.',
+    limit: 'Ch. 2 notes surrogate vectors cannot distinguish indel profiles, but calls them extremely ' +
+           'useful for enriching edited cells.',
+    ref: 'Ch. 2, Sect. 7; Ch. 5' },
+  { id: 'tangs', name: 'Targeted amplicon NGS', full: 'TA-NGS',
+    kind: 'spectrum', profile: true, floorPct: 0, blindTo1bp: false, clones: false, enriches: false,
+    says: 'Frequency and sequence of every indel.',
+    limit: 'Ch. 2 calls it straightforward for both activity and profile, at the cost of library ' +
+           'preparation and sequencing.',
+    ref: 'Ch. 2, Sect. 8' }
+];
+
+/* How much of a sample's editing a given method actually reports.
+   Returns null for a method the chapter says gives no percentage. */
+function methodReport(row, methodId) {
+  const m = DETECTION_METHODS.find((x) => x.id === methodId);
+  const a = idaaAnalyse(row);
+  const oneBp = a.listed.filter((d) => Math.abs(d.size) === 1).reduce((s, d) => s + d.pct, 0);
+  let reported = row.total, missed = 0, note = null;
+  if (m.blindTo1bp) { missed = oneBp; reported = row.total - oneBp;
+    note = oneBp > 0 ? 'A ' + fmtPct(oneBp) + ' of 1 bp events is not separated from wild type.' : null; }
+  if (m.floorPct && reported < m.floorPct) { reported = 0; missed = row.total;
+    note = 'Below this method\'s stated sensitivity of ' + m.floorPct + '%, so nothing is called.'; }
+  const pct = m.kind === 'presence' || m.kind === 'activity' ? null : reported;
+  return {
+    method: m, pct, missed: +missed.toFixed(1), truth: row.total,
+    shortfall: pct === null ? null : +(row.total - pct).toFixed(1),
+    detected: m.kind === 'presence' ? row.total > 0 : null,
+    note,
+    profile: m.profile ? a.listed.map((d) => ({ size: d.size, pct: d.pct, frameshift: d.frameshift })) : null
+  };
+}
+const fmtPct = (v) => (Math.round(v * 10) / 10) + '%';
+
+/* How well a method suits a stated need, from the chapter's own claims. */
+function methodFits(methodId, need) {
+  const m = DETECTION_METHODS.find((x) => x.id === methodId);
+  if (need === 'profile') return m.profile;
+  if (need === 'oneBp') return !m.blindTo1bp && m.kind !== 'presence' && m.kind !== 'activity';
+  if (need === 'clones') return m.clones;
+  if (need === 'enrich') return m.enriches;
+  if (need === 'sequence') return m.id === 'tangs';
+  if (need === 'cheap') return m.id === 'tide' || m.id === 'idaa' || m.id === 'mse' || m.id === 'hrm';
+  return false;
+}

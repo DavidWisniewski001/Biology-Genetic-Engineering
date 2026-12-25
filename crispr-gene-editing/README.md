@@ -1,0 +1,53 @@
+# CRISPR gene editing bench
+
+An interactive lesson on CRISPR gene editing. Every chapter of the source book is built as an instrument you operate: drag the figure, or use the sliders, and watch which readings move and which do not. The numbers come from a model that is tested against the book's own worked values.
+
+**To use it:** open [`index.html`](index.html) in a browser, then pick a part. Nothing to install. The pages carry their own styles and scripts; they load a typeface from Google Fonts when online and fall back to a system typeface offline.
+
+![The detection rack: seven methods reading one sample](images/detection-rack.png)
+
+## What is in it
+
+The lesson is in five parts, one page each, with a contents page that tracks your progress across all of them.
+
+| Part | Chapters | What you drive |
+|---|---|---|
+| [I — Designing a guide, and reading what it did](part-1.html) | 1–5 | A target-site rail, a detection rack, a decomposition comparator, a fragment sorter, an RNP balance, a dual-lamp comparator |
+| II — Delivery | 6–9 | *In preparation* |
+| III — Human pluripotent stem cells | 10–12 | *In preparation* |
+| IV — Other cells and other species | 13–17 | *In preparation* |
+| V — Therapy and screening | 18–21 | *In preparation* |
+
+### Part I
+
+1. **Where does the nuclease actually cut?** (Ch. 1) — a letterpress rail of lettered base sorts. A gate reads the PAM, a clamp holds the protospacer, a lit shutter marks the seed, and two blades drop where the enzyme cuts. Switch between SpCas9 and Cpf1 and the whole site flips end for end.
+2. **Which readout will actually see your edits?** (Ch. 2) — seven instrument cartridges in a rack, all reading the same sample. On the book's own Fig. 3a data, the Drop-Off assay reports 9.0% where the truth is 38.3%, because it cannot separate a one-base insertion from wild type.
+3. **Reading a mixed pool from one trace** (Ch. 3) — a comparator press that really performs TIDE's decomposition: shifted model traces, non-negative least squares, and an R² dial that collapses when an indel falls outside the modelled range.
+4. **How many of your edits are knockouts?** (Ch. 4) — a coin sorter for amplicons, loaded with all six real samples from Table 1, with a three-tooth comb marking the bins that keep the reading frame.
+5. **How much guide, how much protein?** (Ch. 4) — an equal-arm balance for the 5:1 molar ratio.
+6. **Is the guide any good, before you spend anything?** (Ch. 5) — a photometer bench whose split rail meshes when the cut is repaired, with a red reference lamp that makes the green one mean something.
+
+![The target-site bench](images/target-site-bench.png)
+
+## How it is built
+
+- `src/` holds the build. `node src/site.mjs` writes `index.html` and the part pages.
+- `src/models.mjs` is the physics and arithmetic, with no drawing code in it. `node src/test_models.mjs` runs 85 checks, including two that reproduce the book's own published numbers exactly.
+- The figures use the [anatomy](src/vendor/anatomy/) isometric drawing kit, vendored here with its licence.
+- The pages carry no analytics, no network calls and no tracking. Your answers and your carried guide are kept in your own browser's local storage and go nowhere else.
+
+## Two things the book gets wrong, and one it leaves open
+
+- **Ch. 3, Note 12** prints the overall-efficiency formula as "R² × 100% wild type", with no operator between the last two terms. The quantity it defines is the total fraction of DNA carrying a mutation, so the lesson computes 100 − wild type and says so in place.
+- **Ch. 7** gives its three titration formulas with no worked numbers at all. The figures on that bench are the lesson's own and are labelled as such.
+- Chapter 2's sensitivity floor for mismatch-endonuclease assays (5–10%) is taken from Ch. 4, p. 45, since Ch. 2 does not state one.
+
+## Source and limits
+
+Built from Yonglun Luo (ed.), *CRISPR Gene Editing: Methods and Protocols*, Methods in Molecular Biology vol. 1961, Humana Press / Springer, 2019. <https://doi.org/10.1007/978-1-4939-9170-9>
+
+The book itself is not in this repository. Every problem cites its chapter, section and page.
+
+Chapter 3 (Brinkman and van Steensel) is open access under CC BY 4.0; the rest is cited, not reproduced.
+
+**For learning only.** These are teaching models of laboratory protocols, not a substitute for the protocols themselves. Every quantity, control and safety step in the book stays in force at the bench. Lentiviral and AAV vector work is governed by your institution's biosafety committee, which is outside the book and outside this lesson.

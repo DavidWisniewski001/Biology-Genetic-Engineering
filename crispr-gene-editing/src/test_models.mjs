@@ -1,0 +1,227 @@
+import * as M from './models.mjs';
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('  PASS ' + name + (extra ? '  ' + extra : '')); }
+  else { fail++; console.log('  FAIL ' + name + (extra ? '  ' + extra : '')); }
+}
+
+console.log('\n== Ch.1 nuclease geometry (Table 1, pp. 4-5) ==');
+const seq = 'ATGCCGAGAGTGATCCCGGAGGTTTCGAGAAGTCATCTAATAAGGCCACTGTTAGGCACTGACAATTCCGTGGTCCATGGCTGCTCGCAAGG';
+const sp = M.findPamSites(seq, 'spcas9', 20);
+ok('SpCas9 finds NGG PAM sites', sp.length > 0, sp.length + ' sites');
+{
+  // Book Fig. 3f, p. 39: CATGCCGAGAGTGATCC|CGGAGG, cut shown before the CGG PAM.
+  const s = M.findPamSites('CATGCCGAGAGTGATCCCGGAGG', 'spcas9', 20)[0];
+  ok('SpCas9 PAM is 3prime of the protospacer', s.protoEnd === s.pamIndex);
+  const g = M.cutGeometry(s, 'spcas9');
+  ok('SpCas9 cut is blunt', g.ends === 'blunt' && g.overhang === 0);
+  ok('SpCas9 cuts 3 nt upstream of PAM', s.pamIndex - g.topCut === 3, 'cut at ' + g.topCut + ', PAM at ' + s.pamIndex);
+}
+{
+  // Book Fig. 3f, p. 39: Cpf1 TTTCGAGAAGTCATCTAATAAGG|CCACTGTTA
+  const s = M.findPamSites('TTTCGAGAAGTCATCTAATAAGGCCACTGTTA', 'cpf1', 23)[0];
+  ok('Cpf1 PAM is 5prime of the protospacer', s.protoStart === s.pamIndex + 4);
+  const g = M.cutGeometry(s, 'cpf1');
+  ok('Cpf1 leaves a 5 nt 5prime overhang', g.overhang === 5);
+  ok('Cpf1 cuts 18 nt from the PAM', g.topCut - s.protoStart === 18);
+}
+ok('GC percent of GGGGCCCC is 100', M.gcPercent('GGGGCCCC') === 100);
+ok('GC percent of AAAATTTT is 0', M.gcPercent('AAAATTTT') === 0);
+ok('empty spacer does not divide by zero', M.gcPercent('') === 0);
+{
+  const v = M.mismatchVerdict(3, 20);
+  ok('mismatch in seed is poorly tolerated', v.inSeed && !v.tolerated);
+  const v2 = M.mismatchVerdict(18, 20);
+  ok('mismatch at 5prime end is tolerated', !v2.inSeed && v2.tolerated);
+  ok('17 nt truncation still allowed (ref [24])', M.mismatchVerdict(18, 17).truncationOk);
+  ok('16 nt truncation flagged', !M.mismatchVerdict(18, 16).truncationOk);
+}
+
+console.log('\n== Ch.3 TIDE decomposition (Sects. 3.4-3.5, Notes 9-12, pp. 37-42) ==');
+{
+  // Clean trace, all indels inside the modelled range: recovery should be near exact.
+  const truth = { '0': 34, '-10': 31, '-5': 17, '1': 18 };
+  const f = M.tideFit({ trueSpectrum: truth, maxIndel: 10, windowBp: 250, noisePct: 0, seed: 7 });
+  ok('clean fit gives R2 above 0.9', f.r2 > 0.9, 'R2=' + f.r2.toFixed(3));
+  const err = Object.keys(truth).reduce((m, k) => Math.max(m, Math.abs((f.fitted[k] || 0) - truth[k])), 0);
+  ok('recovered spectrum matches the truth within 2 points', err < 2, 'max error ' + err.toFixed(2));
+  ok('wild type recovered near 34%', Math.abs(f.wildType - 34) < 2, f.wildType.toFixed(1) + '%');
+  ok('overall efficiency = 100 - wild type (Note 12)',
+     Math.abs(f.overallEfficiency - (100 - f.wildType)) < 1e-9, f.overallEfficiency.toFixed(1) + '%');
+}
+{
+  // Note 10 and Fig. 3e: an indel larger than the modelled range lowers R2,
+  // and widening the range recovers the fit. The book shows R2 0.80 -> 0.94.
+  const truth = { '0': 30, '1': 20, '-20': 30, '-5': 20 };
+  const narrow = M.tideFit({ trueSpectrum: truth, maxIndel: 10, windowBp: 250, noisePct: 0, seed: 11 });
+  const wide   = M.tideFit({ trueSpectrum: truth, maxIndel: 25, windowBp: 250, noisePct: 0, seed: 11 });
+  ok('unmodelled -20 indel is reported', narrow.unmodelled.includes(-20));
+  ok('narrow indel range lowers R2', narrow.r2 < wide.r2,
+     'narrow ' + narrow.r2.toFixed(2) + ' vs wide ' + wide.r2.toFixed(2));
+  ok('widening the range restores a reliable fit', wide.r2 > 0.9, 'R2=' + wide.r2.toFixed(3));
+}
+{
+  // Note 15: poor sequence quality lowers R2.
+  const truth = { '0': 50, '1': 30, '-3': 20 };
+  const clean = M.tideFit({ trueSpectrum: truth, maxIndel: 10, windowBp: 250, noisePct: 0,  seed: 3 });
+  const noisy = M.tideFit({ trueSpectrum: truth, maxIndel: 10, windowBp: 250, noisePct: 40, seed: 3 });
+  ok('noise lowers R2 (Note 15)', noisy.r2 < clean.r2,
+     'clean ' + clean.r2.toFixed(2) + ' vs noisy ' + noisy.r2.toFixed(2));
+}
+{
+  // Note 9: a larger decomposition window gives a more robust estimate.
+  const truth = { '0': 40, '1': 35, '-7': 25 };
+  let small = 0, big = 0;
+  for (let s = 1; s <= 12; s++) {
+    const a = M.tideFit({ trueSpectrum: truth, maxIndel: 10, windowBp: 40,  noisePct: 25, seed: s });
+    const b = M.tideFit({ trueSpectrum: truth, maxIndel: 10, windowBp: 320, noisePct: 25, seed: s });
+    small += Math.abs((a.fitted['1'] || 0) - 35);
+    big   += Math.abs((b.fitted['1'] || 0) - 35);
+  }
+  ok('larger decomposition window is more robust (Note 9)', big < small,
+     'mean error 40 bp ' + (small / 12).toFixed(2) + ' vs 320 bp ' + (big / 12).toFixed(2));
+}
+{
+  // Note 11: a diploid clone gives about 50% per mutation.
+  const f = M.tideFit({ trueSpectrum: { '-4': 50, '1': 50 }, maxIndel: 10, windowBp: 250, noisePct: 0, seed: 21 });
+  ok('diploid clone reads about 50% per allele (Note 11)',
+     Math.abs(f.fitted['-4'] - 50) < 2 && Math.abs(f.fitted['1'] - 50) < 2);
+  ok('a clone with no wild type reads 100% efficiency', f.overallEfficiency > 98, f.overallEfficiency.toFixed(1) + '%');
+}
+{
+  // Range ends: nothing may reach the screen as NaN or Infinity.
+  const edge = [
+    { trueSpectrum: { '0': 100 }, maxIndel: 1,  windowBp: 20,  noisePct: 0 },
+    { trueSpectrum: { '0': 100 }, maxIndel: 30, windowBp: 400, noisePct: 100 },
+    { trueSpectrum: { '0': 1, '10': 99 }, maxIndel: 30, windowBp: 400, noisePct: 100 },
+    { trueSpectrum: { '-30': 100 }, maxIndel: 1, windowBp: 20, noisePct: 0 }
+  ];
+  let clean = true;
+  for (const o of edge) {
+    const f = M.tideFit({ ...o, seed: 5 });
+    if (!isFinite(f.r2) || isNaN(f.r2) || f.r2 < 0 || f.r2 > 1.0001) clean = false;
+    if (!isFinite(f.overallEfficiency) || isNaN(f.overallEfficiency)) clean = false;
+    for (const k of Object.keys(f.fitted)) if (!isFinite(f.fitted[k])) clean = false;
+  }
+  ok('no NaN or Infinity at the ends of every range', clean);
+}
+
+console.log('\n== Ch.4 IDAA, Table 1 p. 50 ==');
+for (const row of M.IDAA_TABLE) {
+  const a = M.idaaAnalyse(row);
+  ok(row.figure + ': listed out-of-frame does not exceed the book total', a.consistentOof,
+     a.listedOutOfFrame + '% listed vs ' + a.bookOutOfFrame + '% book');
+  ok(row.figure + ': listed in-frame does not exceed the book in-frame', a.consistentInFrame,
+     a.listedInFrame + '% listed vs ' + a.bookInFrame + '% book');
+}
+{
+  const a = M.idaaAnalyse(M.IDAA_TABLE.find(r => r.id === '3a-lower'));
+  ok('Fig. 3a (lower): frameshift rule reproduces the book in-frame value exactly',
+     a.exactInFrame, 'rule ' + a.listedInFrame + '% vs book ' + a.bookInFrame + '%');
+  ok('Fig. 3a (lower): -279 is in frame (279 divisible by 3)', !M.isFrameshift(-279));
+  ok('Fig. 3a (lower): -21 is in frame', !M.isFrameshift(-21));
+  ok('Fig. 3a (lower): +1 is a frameshift', M.isFrameshift(1));
+  ok('amplicon size is WT + indel', a.listed[0].ampliconBp === 431 + 1);
+}
+{
+  const a = M.idaaAnalyse(M.IDAA_TABLE.find(r => r.id === '3c-lower'));
+  ok('Fig. 3c (lower): 89.0% edited leaves 11.0% wild type', a.wtRemaining === 11.0, a.wtRemaining + '%');
+  ok('Fig. 3c (lower): only 47.5% of edits are out of frame', a.oofShareOfEdits === 47.5, a.oofShareOfEdits + '%');
+}
+{
+  const a = M.idaaAnalyse(M.IDAA_TABLE.find(r => r.id === '3b-upper'));
+  ok('Fig. 3b (upper): 87.8% of edits are out of frame', a.oofShareOfEdits === 87.8, a.oofShareOfEdits + '%');
+}
+
+console.log('\n== Ch.4 RNP stoichiometry, Sect. 3.5 step 4, p. 56 ==');
+{
+  const r = M.rnpMix(1, 5);
+  ok('1e6 cells at 5:1 gives 100 pmol gRNA and 20 pmol Cas9 (book values)',
+     r.grnaPmol === 100 && r.cas9Pmol === 20 && r.matchesBook, r.grnaPmol + ' / ' + r.cas9Pmol + ' pmol');
+  ok('2e6 cells scales to 200 / 40 pmol', M.rnpMix(2, 5).grnaPmol === 200 && M.rnpMix(2, 5).cas9Pmol === 40);
+  ok('ratio 1:1 gives equal moles', M.rnpMix(1, 1).grnaPmol === M.rnpMix(1, 1).cas9Pmol);
+  ok('zero cells gives zero reagent, not NaN', M.rnpMix(0, 5).grnaPmol === 0);
+}
+
+console.log('\n== Ch.7 lentiviral titre, Sects. 3.4-3.5, pp. 99-101 ==');
+{
+  const sc = M.standardCurveCheck();
+  ok('1e8 molecules in 8 uL is 1.25e7 per uL (book, step 2)', sc.topPointPerUl === 1.25e7, sc.topPointPerUl.toExponential(2));
+  ok('50 ng in 8 uL is 6.25 ng/uL (book, step 4)', sc.gdnaLowPerUl === 6.25);
+  ok('100 ng in 8 uL is 12.5 ng/uL (book, step 4)', sc.gdnaHighPerUl === 12.5);
+}
+{
+  // Worked numbers below are added for this lesson; Ch. 7 gives the formulas only.
+  const v = M.vectorCopyNumber(2.4e5, 4.8e5);
+  ok('VCN = (WPRE / albumin) x 2', Math.abs(v.vcn - 1.0) < 1e-12, 'VCN=' + v.vcn);
+  ok('equal WPRE and albumin gives VCN 2', M.vectorCopyNumber(1e5, 1e5).vcn === 2);
+  ok('zero albumin is refused, not divided by', M.vectorCopyNumber(1e5, 0).vcn === null);
+  const t = M.transductionTitre(2e5, 1.0, 0.1);
+  ok('titre = cells x VCN / volume', t.titre === 2e6, t.titre.toExponential(2) + ' TU/mL');
+  ok('zero virus volume is refused', M.transductionTitre(2e5, 1, 0).titre === null);
+  ok('CFU/mL = colonies / volume', M.cfuPerMl(120, 0.01).cfu === 12000);
+  const m = M.moiPlan(2e6, 1e5, 0.2);
+  ok('MOI 0.2 on 1e5 cells at 2e6 TU/mL needs 0.01 mL', Math.abs(m.volumeMl - 0.01) < 1e-12, m.volumeMl + ' mL');
+  ok('MOI 0.2 sits inside the book range 0.1-0.3 (Sect. 3.8)', m.inBookRange);
+  ok('MOI 1.0 sits outside the book range', !M.moiPlan(2e6, 1e5, 1.0).inBookRange);
+  ok('at MOI 0.2 single integrations outnumber multiple ones',
+     m.pSingle > m.pMultiple, 'single ' + (100 * m.pSingle).toFixed(1) + '% vs multiple ' + (100 * m.pMultiple).toFixed(1) + '%');
+  ok('Poisson terms sum to 1', Math.abs(m.pUntransduced + m.pSingle + m.pMultiple - 1) < 1e-12);
+  ok('zero titre is refused', M.moiPlan(0, 1e5, 0.2).volumeMl === null);
+}
+
+console.log('\n== Ch.5 C-Check, Sects. 3.5-3.6 and Fig. 3, pp. 73-75 ==');
+{
+  const c = M.cCheckActivity(12, 48);
+  ok('activity = EGFP+AsRED+ / AsRED+', Math.abs(c.activity - 25) < 1e-12, c.activity + '%');
+  ok('no AsRED+ cells is refused, not divided by', M.cCheckActivity(0, 0).activity === null);
+  ok('activity cannot be computed from raw EGFP alone', M.cCheckActivity(12, 24).activity === 50);
+  const p = M.cCheckPlate(3);
+  ok('plate is 50,000 HEK293T per well in triplicate (Sect. 3.5 step 1)',
+     p.cellsPerWell === 50000 && p.wells === 3 && p.format === '24-well');
+  ok('molar ratio is 1:1:1 (Sect. 3.5 step 2)', p.molarRatio.includes('1 : 1 : 1'));
+}
+
+console.log('\n== Ch.2 choosing a detection method, Sects. 2-8, pp. 17-20 ==');
+{
+  const row = M.IDAA_TABLE.find((r) => r.id === '3a-lower');   // +1 at 29.3% of 38.3% total
+  const drop = M.methodReport(row, 'dropoff');
+  const tide = M.methodReport(row, 'tide');
+  ok('TIDE reports the sample\'s full editing', Math.abs(tide.pct - 38.3) < 0.05, tide.pct + '%');
+  ok('Drop-Off under-reports by exactly the 1 bp events', Math.abs(drop.missed - 29.3) < 0.05,
+     'misses ' + drop.missed + '%');
+  ok('Drop-Off reports 9.0% where the truth is 38.3%', Math.abs(drop.pct - 9.0) < 0.05,
+     drop.pct.toFixed(1) + '% vs ' + drop.truth + '%');
+  const hrm = M.methodReport(row, 'hrm');
+  ok('HRM gives no percentage, only presence (chapter says it cannot quantify types)',
+     hrm.pct === null && hrm.detected === true);
+  const sur = M.methodReport(row, 'surrogate');
+  ok('a surrogate reporter gives no percentage and no profile', sur.pct === null && sur.profile === null);
+  ok('TIDE, IDAA and TA-NGS are the three that return a profile',
+     ['tide', 'idaa', 'tangs'].every((id) => M.methodReport(row, id).profile !== null));
+  ok('only the Drop-Off assay genotypes mono- vs bi-allelic clones',
+     M.DETECTION_METHODS.filter((m) => m.clones).map((m) => m.id).join() === 'dropoff');
+  ok('only a surrogate reporter enriches edited cells',
+     M.DETECTION_METHODS.filter((m) => m.enriches).map((m) => m.id).join() === 'surrogate');
+  ok('seven methods are on the bench', M.DETECTION_METHODS.length === 7);
+}
+{
+  // A sample below the mismatch-endonuclease floor is called as nothing.
+  const faint = { id: 'faint', figure: 'invented for this test', cells: 'test', wtBp: 400,
+                  total: 3.0, outOfFrame: 2.0, indels: [{ size: -4, pct: 2.0 }, { size: -7, pct: 1.0 }] };
+  const mse = M.methodReport(faint, 'mse');
+  ok('3% editing falls under the 5% mismatch-endonuclease floor', mse.pct === 0, 'reports ' + mse.pct + '%');
+  ok('TIDE still sees it', M.methodReport(faint, 'tide').pct === 3.0);
+  ok('a sample with no 1 bp events costs Drop-Off nothing',
+     M.methodReport(faint, 'dropoff').missed === 0);
+}
+{
+  ok('need a per-indel profile: TIDE, IDAA and TA-NGS qualify',
+     M.DETECTION_METHODS.filter((m) => M.methodFits(m.id, 'profile')).map((m) => m.id).sort().join() === 'idaa,tangs,tide');
+  ok('need 1 bp resolution: the Drop-Off assay drops out',
+     !M.methodFits('dropoff', 'oneBp') && M.methodFits('idaa', 'oneBp'));
+  ok('need the sequence of each indel: only TA-NGS', M.methodFits('tangs', 'sequence') && !M.methodFits('idaa', 'sequence'));
+}
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed\n');
+process.exit(fail ? 1 : 0);
