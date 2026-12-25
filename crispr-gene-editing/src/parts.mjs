@@ -1,9 +1,12 @@
 /* The five parts, and the chapter sections inside each one. */
 import { en as T } from "./content.mjs";
+import { en2 as T2 } from "./content2.mjs";
 import { IDAA_TABLE } from "./models.mjs";
 import * as F1 from "./fig1.mjs"; import * as F2 from "./fig2.mjs"; import * as F3 from "./fig3.mjs";
-import * as F4 from "./fig4.mjs"; import * as F6 from "./fig6.mjs"; import * as F7 from "./fig7.mjs";
-import { slider, choice, readoutRow, q } from "./ui.mjs";
+import * as F4 from "./fig4.mjs"; import * as F5 from "./fig5.mjs"; import * as F6 from "./fig6.mjs"; import * as F7 from "./fig7.mjs";
+import * as F8 from "./fig8.mjs"; import * as F9 from "./fig9.mjs"; import * as F10 from "./fig10.mjs";
+import { RRPHC_STAGES, T7E1_EXAMPLES } from "./models.mjs";
+import { slider, choice, readoutRow, q, timeline } from "./ui.mjs";
 
 /* ---------------- Part I ---------------- */
 const ch1 = {
@@ -235,6 +238,152 @@ const ch5 = {
   qids: ["q6a"]
 };
 
+
+/* ---------------- Part II ---------------- */
+const ch6 = {
+  id: "f8", chapter: 6, t: T2.f8, svg: F8.build(),
+  drag: { x: "f8-plasmid", y: null, label: "the amount of plasmid" },
+  dragLabel: "the amount of plasmid",
+  timeline: timeline("f8-tl", RRPHC_STAGES),
+  guideLine: `Whatever is cut, something has to carry the machinery in. A plasmid carrying ` +
+    `<span data-guide-nuc></span> and its guide is over 10 kb, which is the problem this chapter answers.`,
+  keys: [
+    { mark: "lit", label: "The caliper jaws and the particle between them" },
+    { mark: "raised", label: "Three vessels: plasmid, polymer, coat" }
+  ],
+  controls:
+    slider({ id: "f8-plasmid", sym: "plasmid", label: "plasmid in the mix", unit: "µg", min: 1, max: 20, step: 0.5, value: 5, display: "5.00 µg" }),
+  readouts: readoutRow([
+    ["Stage", "f8-stage"], ["Diameter", "f8-dia"], ["Zeta potential", "f8-zeta"],
+    ["Plasmid", "f8-plasmid-o"], ["PF33", "f8-pf"], ["RRPH", "f8-rrph"], ["Total volume", "f8-vol"]
+  ]) + `<div class="sub" id="f8-verdict"></div><div class="sub" id="f8-mix"></div>`,
+  work: `<ol class="steps">
+      <li>Dilute the plasmid in PBS, and disperse PF33 in serum-free medium, each in its own tube.</li>
+      <li>Mix them and leave 25 minutes at room temperature. The plasmid condenses: 77.5 ± 3.6 nm, +21.3 ± 2.3 mV.</li>
+      <li>Add the RRPH stock and leave 15 minutes more. The particle grows to 131.3 ± 4.2 nm and the charge
+          overhauls to −21.8 ± 1.8 mV.</li>
+      <li>Check it against what the chapter expects of a finished particle: 100–200 nm, about −20 mV.</li>
+    </ol>`,
+  questions: [
+    q.choice("q7a", T2.f8.checkQ, T2.f8.checkOptions),
+    q.number("q7b", "Scaling to 12 µg of plasmid, how much RRPH do you need, in micrograms?", {
+      answer: 360, tol: 1, unit: "µg", placeholder: "e.g. 200",
+      why: "RRPH is 30× the plasmid by mass, so 12 × 30 = 360 µg — which is 72 µL of the 5 µg/µL stock."
+    })
+  ],
+  qids: ["q7a", "q7b"]
+};
+
+const ch7 = {
+  id: "f5", chapter: 7, t: T.f5, svg: F5.build(),
+  drag: { x: "f5-vol", y: "f5-moi", label: "the virus volume and the multiplicity" },
+  dragLabel: "the volume of virus sideways and the multiplicity up and down",
+  keys: [
+    { mark: "lit", label: "The two floats and the walking beam between them" },
+    { mark: "raised", label: "The band 0.1–0.3 scored on the multiplicity wheel" }
+  ],
+  controls:
+    slider({ id: "f5-wpre", sym: "WPRE", label: "WPRE copies from the standard curve", unit: "copies", min: 1e4, max: 2e6, step: 1e4, value: 2.4e5, display: "240,000 copies" }) +
+    slider({ id: "f5-alb", sym: "albumin", label: "albumin copies from the standard curve", unit: "copies", min: 1e4, max: 2e6, step: 1e4, value: 4.8e5, display: "480,000 copies" }) +
+    slider({ id: "f5-cells", sym: "cells", label: "recipient cells counted at day 2", unit: "cells", min: 2e4, max: 1e6, step: 1e4, value: 2e5, display: "200,000 cells" }) +
+    slider({ id: "f5-vol", sym: "volume", label: "volume of virus added", unit: "mL", min: 0.005, max: 1, step: 0.005, value: 0.1, display: "0.100 mL" }) +
+    slider({ id: "f5-moi", sym: "MOI", label: "multiplicity you want to transduce at", min: 0.05, max: 1, step: 0.05, value: 0.2, display: "0.20" }),
+  readouts: readoutRow([
+    ["Vector copy number", "f5-vcn"], ["Transduction titre", "f5-titre"],
+    ["Volume for that MOI", "f5-moivol"], ["No integration", "f5-p0"],
+    ["Exactly one", "f5-p1"], ["More than one", "f5-p2"]
+  ]) + `<div class="sub" id="f5-verdict"></div>
+        <p class="note">${T.ui.added}</p>`,
+  work: `<ol class="steps">
+      <li>Normalise the vector signal to the genome signal, and multiply by two because a diploid cell carries
+          two albumin copies: <code>VCN = (WPRE ÷ albumin) × 2</code>.</li>
+      <li>Turn copies per cell into particles per millilitre: <code>titre = cells × VCN ÷ volume</code>.</li>
+      <li>Check the chapter's own standard-curve arithmetic: 1 × 10⁸ molecules in 8 µL is 1.25 × 10⁷ per µL,
+          and 50–100 ng of genomic DNA in 8 µL is 6.25–12.5 ng/µL. Both come out exactly.</li>
+      <li>Choose a multiplicity and work back to a volume: <code>volume = MOI × cells ÷ titre</code>.</li>
+    </ol>`,
+  questions: [
+    q.choice("q8a", T.f5.checkQ, T.f5.checkOptions),
+    q.number("q8b", "Your stock titres at 2 × 10⁶ TU/mL. To transduce 1 × 10⁵ cells at MOI 0.2, how many " +
+      "microlitres do you add?", {
+      answer: 10, tol: 0.3, unit: "µL", placeholder: "e.g. 50",
+      why: "volume = MOI × cells ÷ titre = 0.2 × 10⁵ ÷ 2 × 10⁶ = 0.01 mL, which is 10 µL."
+    })
+  ],
+  qids: ["q8a", "q8b"]
+};
+
+const ch8 = {
+  id: "f9", chapter: 8, t: T2.f9, svg: F9.build(),
+  drag: { x: "f9-promoter", y: "f9-grna", label: "the promoter and guide cassette sizes" },
+  dragLabel: "the promoter sideways and the guide cassette up and down",
+  keys: [
+    { mark: "lit", label: "The stop in force, and the flag when the cargo runs past it" },
+    { mark: "raised", label: "Cargo blocks, and the two gel bands a cut leaves" }
+  ],
+  controls:
+    choice({ id: "f9-cas9", sym: "nuclease", label: "which Cas9 goes in", value: "sacas9",
+      options: [["sacas9", "SaCas9 — 3.1 kb"], ["spcas9", "SpCas9 — 4.1 kb"], ["none", "none, guides only"]] }) +
+    choice({ id: "f9-sc", sym: "vector", label: "which AAV genome", value: "ss",
+      options: [["ss", "single-stranded — 4.8 kb limit"], ["sc", "self-complementary — 2.4 kb limit"]] }) +
+    slider({ id: "f9-promoter", sym: "promoter", label: "promoter and regulatory sequence", unit: "kb", min: 0, max: 1.6, step: 0.05, value: 0.6, display: "0.60 kb" }) +
+    slider({ id: "f9-grna", sym: "gRNA", label: "guide cassette", unit: "kb", min: 0, max: 1.2, step: 0.05, value: 0.4, display: "0.40 kb" }) +
+    slider({ id: "f9-example", sym: "T7E1", label: "which of the book's three digests", min: 0, max: T7E1_EXAMPLES.length - 1, step: 1, value: 2, display: T7E1_EXAMPLES[2].name }),
+  readouts: readoutRow([
+    ["Cargo total", "f9-total"], ["Capsid limit", "f9-limit"], ["Spare or over", "f9-head"],
+    ["Vector", "f9-vector"], ["Digest shown", "f9-ex"], ["Expected bands", "f9-bands"]
+  ]) + `<div class="sub"><h4>What is in the channel</h4><ul class="indels" id="f9-cargo"></ul></div>
+        <div class="sub" id="f9-verdict"></div><div class="sub" id="f9-t7"></div>`,
+  work: `<ol class="steps">
+      <li>Add up the cargo: nuclease, promoter, guide cassette, polyadenylation signal and ITRs.</li>
+      <li>Compare with the limit in force — 4.8 kb single-stranded, 2.4 kb self-complementary.</li>
+      <li>If it will not fit, the choice is a smaller nuclease or a second vector. SaCas9 at 3.1 kb is a
+          kilobase cheaper than SpCas9, and that kilobase is the whole regulatory budget.</li>
+      <li>For the readout, predict the T7E1 fragments before running the gel: they must sum to the amplicon,
+          and the book's three published pairs all do.</li>
+    </ol>`,
+  questions: [
+    q.choice("q9a", T2.f9.checkQ, T2.f9.checkOptions),
+    q.number("q9b", "An 800 bp amplicon is cut 290 bp from one end. What is the larger T7E1 band, in bp?", {
+      answer: 510, tol: 1, unit: "bp", placeholder: "e.g. 400",
+      why: "800 − 290 = 510 bp, with 290 bp as the smaller fragment. The two always sum to the amplicon."
+    })
+  ],
+  qids: ["q9a", "q9b"]
+};
+
+const ch9 = {
+  id: "f10", chapter: 9, t: T2.f10, svg: F10.build(),
+  drag: { x: "f10-programs", y: "f10-buffers", label: "programs and buffers" },
+  dragLabel: "the number of programs sideways and the number of buffers up and down",
+  keys: [
+    { mark: "lit", label: "A cuvette that will be pulsed" },
+    { mark: "raised", label: "The last column: the un-electroporated reference in each buffer" }
+  ],
+  controls:
+    slider({ id: "f10-buffers", sym: "buffers", label: "electroporation buffers to screen", min: 1, max: 6, step: 1, value: 4, display: "4 buffers" }) +
+    slider({ id: "f10-programs", sym: "programs", label: "pulse programs to screen", min: 1, max: 8, step: 1, value: 5, display: "5 programs" }),
+  readouts: readoutRow([
+    ["Conditions", "f10-cond"], ["Tubes", "f10-tubes"], ["Cells per tube", "f10-pertube"],
+    ["Cells in all", "f10-total"], ["References", "f10-refs"]
+  ]) + `<div class="sub" id="f10-verdict"></div>`,
+  work: `<ol class="steps">
+      <li>One tube per buffer. Every buffer is screened against every program.</li>
+      <li>Add one un-electroporated sample to each buffer, for viability and expression.</li>
+      <li>So each tube holds (programs + 1) × 200,000 cells.</li>
+      <li>Multiply by the number of buffers for the cells you have to have ready on the day.</li>
+    </ol>`,
+  questions: [
+    q.number("q10a", "Three buffers against six programs. How many cells in total, in millions?", {
+      answer: 4.2, tol: 0.05, unit: "× 10⁶", placeholder: "e.g. 3.6",
+      why: "(6 + 1) × 200,000 = 1,400,000 per buffer, and 3 × 1,400,000 = 4,200,000. The reference in each " +
+           "buffer is what turns 3.6 million into 4.2."
+    }),
+    q.choice("q10b", T2.f10.checkQ, T2.f10.checkOptions)
+  ],
+  qids: ["q10a", "q10b"]
+};
+
 /* ---------------- the five parts ---------------- */
 export const PARTS = [
   {
@@ -264,8 +413,13 @@ export const PARTS = [
     chapterList: "Chapters 6–9 · artificial virus · lentiviral vectors · AAV screening · electroporation",
     search: "Part II of an interactive CRISPR lesson, on delivery: artificial virus nanoparticles, lentiviral " +
       "vector titration and MOI, AAV cargo limits and gRNA screening, and electroporation of Cas9 RNP.",
-    sections: [], chapterList2: "",
-    sources: []
+    sections: [ch6, ch7, ch8, ch9],
+    sources: [
+      "Yang S, Wu Q, Wei Y, Gong C. <em>CRISPR-Cas9 Delivery by Artificial Virus (RRPHC)</em>. Ch. 6, pp. 81–92.",
+      "Ryø LB, Thomsen EA, Mikkelsen JG. <em>Production and Validation of Lentiviral Vectors for CRISPR/Cas9 Delivery</em>. Ch. 7, pp. 93–110.",
+      "Fakhiri J, Nickl M, Grimm D. <em>Rapid and Simple Screening of CRISPR Guide RNAs (gRNAs) in Cultured Cells Using Adeno-Associated Viral (AAV) Vectors</em>. Ch. 8, pp. 111–126.",
+      "Laustsen A, Bak RO. <em>Electroporation-Based CRISPR/Cas9 Gene Editing Using Cas9 Protein and Chemically Modified sgRNAs</em>. Ch. 9, pp. 127–136."
+    ]
   },
   {
     roman: "III", short: "Stem cells",

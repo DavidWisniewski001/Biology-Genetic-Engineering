@@ -223,5 +223,73 @@ console.log('\n== Ch.2 choosing a detection method, Sects. 2-8, pp. 17-20 ==');
   ok('need the sequence of each indel: only TA-NGS', M.methodFits('tangs', 'sequence') && !M.methodFits('idaa', 'sequence'));
 }
 
+console.log('\n== Ch.6 the artificial virus, Sects. 3.3-3.4, pp. 85-88 ==');
+{
+  const m = M.rrphcMix(5);
+  ok('the protocol as printed: 5 µg plasmid, 50 µg PF33, 30 µL RRPH stock',
+     m.pfUg === 50 && m.rrphUl === 30 && m.matchesBook);
+  ok('30 µL of a 5 µg/µL stock is 150 µg RRPH', m.rrphUg === 150, m.rrphUg + ' µg');
+  ok('the mix totals 130 µL', m.totalUl === 130, m.totalUl + ' µL');
+  ok('PF33 is 10× the plasmid by mass, RRPH 30×', m.pfPerPlasmid === 10 && m.rrphPerPlasmid === 30);
+  const half = M.rrphcMix(2.5);
+  ok('halving the plasmid halves everything', half.pfUg === 25 && half.rrphUg === 75 && half.totalUl === 65);
+  ok('zero plasmid gives zero reagent, not NaN', M.rrphcMix(0).rrphUg === 0);
+}
+{
+  const core = M.RRPHC_STAGES.find((s) => s.id === 'core');
+  const coat = M.RRPHC_STAGES.find((s) => s.id === 'coated');
+  ok('the core is 77.5 nm and positively charged', core.diameter === 77.5 && core.zeta > 0);
+  ok('the coat takes it to 131.3 nm and flips the charge negative',
+     coat.diameter === 131.3 && coat.zeta < 0, coat.zeta + ' mV');
+  ok('coating grows the particle by 53.8 nm', Math.abs((coat.diameter - core.diameter) - 53.8) < 0.05);
+  ok('only the coated particle lands in the chapter\'s usual 100-200 nm range',
+     M.rrphcVerdict('coated').inRange === true && M.rrphcVerdict('core').inRange === false);
+  ok('the charge sign is the evidence of wrapping',
+     M.rrphcVerdict('coated').negative === true && M.rrphcVerdict('core').negative === false);
+  ok('the plasmid stage has no measurement to report', M.rrphcVerdict('plasmid').inRange === null);
+}
+
+console.log('\n== Ch.8 fitting CRISPR into AAV, pp. 111-115 ==');
+{
+  const sp = M.cargoFit([{ kb: M.CAS9_KB.spcas9 }, { kb: 0.6 }, { kb: 0.4 }], false);
+  ok('SpCas9 with a promoter and a polyA overruns the 4.8 kb limit',
+     !sp.fits && sp.over > 0, sp.total + ' kb vs ' + sp.limit + ' kb');
+  const sa = M.cargoFit([{ kb: M.CAS9_KB.sacas9 }, { kb: 0.6 }, { kb: 0.4 }], false);
+  ok('SaCas9 with the same extras fits, with room to spare',
+     sa.fits && sa.headroom > 0, sa.headroom + ' kb spare');
+  ok('SpCas9 alone is 4.1 kb and still fits bare', M.cargoFit([{ kb: 4.1 }], false).fits);
+  ok('a gRNA cassette fits a self-complementary vector', M.cargoFit([{ kb: 0.4 }], true).fits);
+  ok('no Cas9 fits a self-complementary vector (limit 2.4 kb)',
+     !M.cargoFit([{ kb: M.CAS9_KB.sacas9 }], true).fits);
+  ok('an empty cargo has the whole limit as headroom', M.cargoFit([], false).headroom === 4.8);
+}
+{
+  for (const ex of M.T7E1_EXAMPLES) {
+    const r = M.t7e1Bands(ex.amplicon, ex.bands[0]);
+    ok(ex.name + ': predicted bands match the book exactly',
+       r.bands[0] === ex.bands[0] && r.bands[1] === ex.bands[1],
+       r.bands.join(" + ") + " = " + r.sum + " bp");
+  }
+  ok('a cut at the midpoint gives two bands that will not resolve',
+     M.t7e1Bands(778, 389).resolvable === false);
+  ok('a cut outside the amplicon is refused', M.t7e1Bands(778, 0).bands === null);
+  ok('AAV2 gives the highest yield per dish of the four serotypes',
+     M.AAV_YIELD.slice().sort((a, b) => b.particles - a.particles)[0].serotype === 'AAV2');
+}
+
+console.log('\n== Ch.9 planning an electroporation screen, Note 2, p. 133 ==');
+{
+  const p = M.epPlan(4, 5);
+  ok('four buffers and five programs: 1,200,000 cells per tube (book)',
+     p.perTube === 1200000, p.perTube.toLocaleString());
+  ok('four tubes, 4,800,000 cells in all (book)', p.tubes === 4 && p.total === 4800000 && p.matchesBook,
+     p.total.toLocaleString());
+  ok('that is 20 conditions plus 4 references', p.conditions === 20);
+  ok('one buffer and one program still needs a reference',
+     M.epPlan(1, 1).perTube === 400000);
+  ok('doubling the programs does not double the cells, because of the reference',
+     M.epPlan(1, 10).perTube === 2200000 && M.epPlan(1, 5).perTube === 1200000);
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed\n');
 process.exit(fail ? 1 : 0);

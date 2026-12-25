@@ -566,3 +566,196 @@ export const GUIDE_WRITER = `
   save();
 }
 `;
+
+/* ---------------- Fig 8 — Chapter 6 assembly bench ---------------- */
+export const F8 = `
+{
+  const FIG = "f8";
+  const particle = part(FIG, "particle"), jawL = part(FIG, "jawL"), jawR = part(FIG, "jawR");
+  const needle = part(FIG, "needle");
+  const state = { stage: 0, plasmid: 5 };
+  const setNeedle = follower(() => 0.5, (v) => needle.setAttribute("d", needleOf(P, METER, METER_TOP, METER_R, v)));
+  const setJaw = follower(() => 0, (v) => {
+    jawL.setAttribute("transform", translateAlong(P, [-v / 2, 0, 0]));
+    jawR.setAttribute("transform", translateAlong(P, [v / 2, 0, 0]));
+  });
+  jawL.innerHTML = jawSvg(-1); jawR.innerHTML = jawSvg(1);
+
+  function draw() {
+    const s = RRPHC_STAGES[clamp(state.stage, 0, RRPHC_STAGES.length - 1)];
+    const v = rrphcVerdict(s.id);
+    const mix = rrphcMix(state.plasmid);
+    const nm = s.diameter === null ? 0 : s.diameter;
+    setJaw((nm / CAL_MAX) * CAL_SPAN);
+    // the meter is centre-zero: 0.5 of a turn is 0 mV, ±40 mV at the ends
+    setNeedle(s.zeta === null ? 0.5 : clamp(0.5 + s.zeta / 80, 0.08, 0.92));
+    particle.innerHTML = s.diameter === null ? "" : particleSvg((nm / CAL_MAX) * 20, s.zeta < 0);
+
+    readout(FIG, s.diameter === null
+      ? "plasmid alone · nothing to measure yet"
+      : s.label + " · " + fmt(s.diameter, 1) + " nm · " + (s.zeta > 0 ? "+" : "") + fmt(s.zeta, 1) + " mV");
+    say("f8-stage", s.label + " (" + s.minutes + " min)");
+    say("f8-dia", s.diameter === null ? "—" : fmt(s.diameter, 1) + " ± " + fmt(s.diameterSd, 1) + " nm");
+    say("f8-zeta", s.zeta === null ? "—" : (s.zeta > 0 ? "+" : "") + fmt(s.zeta, 1) + " ± " + fmt(s.zetaSd, 1) + " mV");
+    say("f8-plasmid-o", fmt(mix.plasmidUg, 2) + " µg");
+    say("f8-pf", fmt(mix.pfUg, 1) + " µg");
+    say("f8-rrph", fmt(mix.rrphUg, 1) + " µg (" + fmt(mix.rrphUl, 1) + " µL)");
+    say("f8-vol", fmt(mix.totalUl, 1) + " µL");
+    html("f8-verdict", "<p>" + s.what + " " + v.note + "</p>" +
+      (v.inRange === null ? ""
+        : v.inRange
+          ? "<p class='ok'>Inside the " + RRPHC_TYPICAL.diameterLo + "–" + RRPHC_TYPICAL.diameterHi +
+            " nm the chapter expects of a finished particle, and negative, near its " +
+            RRPHC_TYPICAL.zetaAbout + " mV.</p>"
+          : "<p>Smaller than the " + RRPHC_TYPICAL.diameterLo + "–" + RRPHC_TYPICAL.diameterHi +
+            " nm a finished particle should be, and still positively charged: this is a core, not a product.</p>"));
+    html("f8-mix", "<p>Fixed by mass, not volume: PF33 at " + mix.pfPerPlasmid + "× the plasmid and RRPH at " +
+      mix.rrphPerPlasmid + "×." + (mix.matchesBook ? " This is the protocol exactly as printed." : "") + "</p>");
+    say("f8-moved", state.stage === 2
+      ? "Coat on, so the particle grew by 53.8 nm and the charge crossed zero to negative."
+      : state.stage === 1
+        ? "Polymer in, so a plasmid over 10 kb is now a 77.5 nm particle — small, and positively charged."
+        : "Nothing added yet: no diameter and no charge to read.");
+  }
+
+  makeTimeline("f8-tl", RRPHC_STAGES.map((s) => ({
+    day: s.minutes + " min", title: s.label, body: "<p>" + s.what + "</p>"
+  })), (i) => { state.stage = i; draw(); });
+
+  bind("f8-plasmid", (e) => { state.plasmid = +e.target.value;
+    document.getElementById("f8-plasmid-v").textContent = fmt(state.plasmid, 2) + " µg"; draw(); });
+  document.getElementById("f8-reset")?.addEventListener("click", () => {
+    state.plasmid = 5; state.stage = 2;
+    document.getElementById("f8-plasmid").value = 5;
+    document.getElementById("f8-plasmid-v").textContent = "5.00 µg";
+    const tl = document.querySelector("#f8-tl input"); if (tl) { tl.value = 2; tl.dispatchEvent(new Event("input")); }
+    draw();
+  });
+  draw();
+}
+`;
+
+/* ---------------- Fig 9 — Chapter 8 capsid packing ---------------- */
+export const F9 = `
+{
+  const FIG = "f9";
+  const stops = part(FIG, "stops"), blocks = part(FIG, "blocks");
+  const flag = part(FIG, "flag"), bands = part(FIG, "bands");
+  const state = { cas9: "sacas9", promoter: 0.6, grna: 0.4, sc: false, example: 2 };
+
+  function draw() {
+    const parts = [];
+    if (CAS9_KB[state.cas9]) parts.push({ name: "Cas9", kb: CAS9_KB[state.cas9] });
+    if (state.promoter > 0) parts.push({ name: "promoter", kb: state.promoter });
+    if (state.grna > 0) parts.push({ name: "gRNA cassette", kb: state.grna });
+    parts.push({ name: "polyA and ITRs", kb: 0.4 });
+    const fit = cargoFit(parts, state.sc);
+
+    stops.innerHTML = stopSvg(SCAAV_LIMIT_KB, state.sc) + stopSvg(AAV_LIMIT_KB, !state.sc);
+    let run = 0, bs = "";
+    for (const p of parts) { bs += blockSvg(run, Math.min(KB_MAX, run + p.kb), run >= fit.limit); run += p.kb; }
+    blocks.innerHTML = bs;
+    flag.innerHTML = flagSvg(!fit.fits);
+
+    const ex = T7E1_EXAMPLES[clamp(state.example, 0, T7E1_EXAMPLES.length - 1)];
+    const t7 = t7e1Bands(ex.amplicon, ex.bands[0]);
+    bands.innerHTML = bandSvg(0, ex.amplicon, 1100, false) +
+      bandSvg(1, t7.bands[0], 1100, true) + bandSvg(2, t7.bands[1], 1100, true);
+
+    readout(FIG, fmt(fit.total, 2) + " kb of " + fit.limit + " kb · " +
+      (fit.fits ? fmt(fit.headroom, 2) + " kb spare" : fmt(fit.over, 2) + " kb over"));
+    say("f9-total", fmt(fit.total, 2) + " kb");
+    say("f9-limit", fit.limit + " kb");
+    say("f9-head", fit.fits ? fmt(fit.headroom, 2) + " kb spare" : fmt(fit.over, 2) + " kb over");
+    say("f9-vector", fit.vector);
+    html("f9-cargo", parts.map((p) =>
+      '<li class="indel"><span class="indel-s">' + p.name + '</span><span class="indel-p">' +
+      fmt(p.kb, 2) + ' kb</span><span class="indel-b"></span><span class="indel-f"></span></li>').join(""));
+    html("f9-verdict", fit.fits
+      ? "<p class='ok'>This genome packages. " + fmt(fit.headroom, 2) + " kb of the " + fit.limit +
+        " kb limit is still free.</p>"
+      : "<p>Over by " + fmt(fit.over, 2) + " kb, so it will not package. The chapter's own words for the " +
+        "SpCas9 case: the limit leaves little space for regulatory sequences such as promoters.</p>");
+    say("f9-ex", ex.name + " — " + ex.cells + ", " + ex.nuclease);
+    say("f9-bands", t7.bands[0] + " and " + t7.bands[1] + " bp, summing to " + t7.sum);
+    html("f9-t7", "<p>The chapter prints " + ex.bands[0] + " and " + ex.bands[1] +
+      " bp for this one, so the prediction and the gel agree." +
+      (t7.resolvable ? "" : " These two are within 30 bp and would not separate cleanly.") + "</p>");
+    say("f9-moved", fit.fits
+      ? "Cargo inside the stop, so the flag is down and the genome packages."
+      : "Cargo past the stop, so the flag is up: nothing about the biology changed, only the arithmetic.");
+  }
+
+  bind("f9-cas9", (e) => { state.cas9 = e.target.value; draw(); });
+  bind("f9-promoter", (e) => { state.promoter = +e.target.value;
+    document.getElementById("f9-promoter-v").textContent = fmt(state.promoter, 2) + " kb"; draw(); });
+  bind("f9-grna", (e) => { state.grna = +e.target.value;
+    document.getElementById("f9-grna-v").textContent = fmt(state.grna, 2) + " kb"; draw(); });
+  bind("f9-sc", (e) => { state.sc = e.target.value === "sc"; draw(); });
+  bind("f9-example", (e) => { state.example = +e.target.value;
+    document.getElementById("f9-example-v").textContent = T7E1_EXAMPLES[state.example].name; draw(); });
+  document.getElementById("f9-reset")?.addEventListener("click", () => {
+    state.cas9 = "sacas9"; state.promoter = 0.6; state.grna = 0.4; state.sc = false; state.example = 2;
+    document.getElementById("f9-cas9").value = "sacas9";
+    document.getElementById("f9-promoter").value = 0.6;
+    document.getElementById("f9-promoter-v").textContent = "0.60 kb";
+    document.getElementById("f9-grna").value = 0.4;
+    document.getElementById("f9-grna-v").textContent = "0.40 kb";
+    document.getElementById("f9-sc").value = "ss";
+    document.getElementById("f9-example").value = 2;
+    document.getElementById("f9-example-v").textContent = T7E1_EXAMPLES[2].name;
+    draw();
+  });
+  draw();
+}
+`;
+
+/* ---------------- Fig 10 — Chapter 9 screen board ---------------- */
+export const F10 = `
+{
+  const FIG = "f10";
+  const cuvettes = part(FIG, "cuvettes"), needle = part(FIG, "needle");
+  const state = { buffers: 4, programs: 5 };
+  const setNeedle = follower(() => 0, (v) =>
+    needle.setAttribute("d", needleOf(P, DRUM, 22, 11, v)));
+
+  function draw() {
+    const p = epPlan(state.buffers, state.programs);
+    let out = "";
+    for (let r = 0; r < state.buffers; r++) {
+      for (let c = 0; c < state.programs + 1; c++) out += cuvetteSvg(r, c, c === state.programs);
+    }
+    cuvettes.innerHTML = out;
+    setNeedle(clamp(p.total / 1.2e7, 0, 1));
+
+    readout(FIG, p.conditions + " conditions · " + p.total.toLocaleString() + " cells in " + p.tubes + " tubes");
+    say("f10-cond", p.conditions + " (" + p.buffers + " × " + p.programs + ")");
+    say("f10-tubes", p.tubes);
+    say("f10-pertube", p.perTube.toLocaleString() + " cells");
+    say("f10-total", p.total.toLocaleString() + " cells");
+    say("f10-refs", p.buffers + " un-electroporated");
+    html("f10-verdict", p.matchesBook
+      ? "<p class='ok'>This is the chapter's own worked example: four buffers, five programs, 1,200,000 " +
+        "cells into each of four tubes (Note 2, p. 133).</p>"
+      : "<p>" + p.buffers + " buffer" + (p.buffers === 1 ? "" : "s") + " × " + p.programs + " program" +
+        (p.programs === 1 ? "" : "s") + ", plus one reference per buffer: " + p.perTube.toLocaleString() +
+        " cells per tube and " + p.total.toLocaleString() + " in all.</p>");
+    say("f10-moved", "Every seat is 200,000 cells, so a row costs " + p.perTube.toLocaleString() +
+      " and a column costs " + (p.buffers * 200000).toLocaleString() + ".");
+  }
+
+  bind("f10-buffers", (e) => { state.buffers = +e.target.value;
+    document.getElementById("f10-buffers-v").textContent = state.buffers + " buffer" + (state.buffers === 1 ? "" : "s"); draw(); });
+  bind("f10-programs", (e) => { state.programs = +e.target.value;
+    document.getElementById("f10-programs-v").textContent = state.programs + " program" + (state.programs === 1 ? "" : "s"); draw(); });
+  document.getElementById("f10-reset")?.addEventListener("click", () => {
+    state.buffers = 4; state.programs = 5;
+    document.getElementById("f10-buffers").value = 4;
+    document.getElementById("f10-buffers-v").textContent = "4 buffers";
+    document.getElementById("f10-programs").value = 5;
+    document.getElementById("f10-programs-v").textContent = "5 programs";
+    draw();
+  });
+  draw();
+}
+`;

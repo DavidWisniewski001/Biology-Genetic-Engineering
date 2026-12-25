@@ -53,3 +53,11 @@ const quizRank = (qid, q, { items, order, why }) => `
 </div>`;
 
 export const q = { choice: quizChoice, number: quizNumber, rank: quizRank };
+
+export const timeline = (id, steps) => `
+<div class="tl" id="${id}">
+  <div class="tl-head"><span class="tl-day" data-day></span><strong data-step-title></strong></div>
+  <input type="range" min="0" max="${steps.length - 1}" step="1" value="0" aria-label="Protocol day">
+  <div class="tl-marks" data-marks></div>
+  <div class="tl-body" data-step-body></div>
+</div>`;

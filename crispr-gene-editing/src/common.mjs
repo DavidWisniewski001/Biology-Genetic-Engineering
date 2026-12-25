@@ -90,6 +90,8 @@ export function dialFace(P, [x, y], z, { r = 18, h = 9, count = 50, every = 5, l
   out.push(L(k.knurl(x, y, r, top - 3.2, top, 80, P, 0.3), { tone: "lo" }));
   out.push(L(k.sideArc(x, y, r, top - 3.2, P, 40), { tone: "faint" }));
   out.push(L(k.ring(x, y, r - 2.1, top, P, 64), { tone: "lo" }));
+  // the inner scale circle every tick hangs from, so no tick end floats
+  out.push(L(k.ring(x, y, r - 3, top, P, 64), { tone: "faint" }));
   const t = k.radialTicks(x, y, r - 3, count, every, top, [1.3, 2.8], P);
   out.push(L(t.minor, { tone: "lo" }), L(t.major, { tone: "mid" }));
   out.push(L(k.radialTicks(x, y, r - 3, 1, 1, top, [1.3, 3.6], P).major, { tone: "hi" }));

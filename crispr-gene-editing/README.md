@@ -13,7 +13,7 @@ The lesson is in five parts, one page each, with a contents page that tracks you
 | Part | Chapters | What you drive |
 |---|---|---|
 | [I — Designing a guide, and reading what it did](part-1.html) | 1–5 | A target-site rail, a detection rack, a decomposition comparator, a fragment sorter, an RNP balance, a dual-lamp comparator |
-| II — Delivery | 6–9 | *In preparation* |
+| [II — Delivery: getting the machinery into a cell](part-2.html) | 6–9 | A layer-by-layer assembly bench, a titration bench, a capsid packing gauge, an electroporation screen board |
 | III — Human pluripotent stem cells | 10–12 | *In preparation* |
 | IV — Other cells and other species | 13–17 | *In preparation* |
 | V — Therapy and screening | 18–21 | *In preparation* |
@@ -28,6 +28,15 @@ The lesson is in five parts, one page each, with a contents page that tracks you
 6. **Is the guide any good, before you spend anything?** (Ch. 5) — a photometer bench whose split rail meshes when the cut is repaired, with a red reference lamp that makes the green one mean something.
 
 ![The target-site bench](images/target-site-bench.png)
+
+### Part II
+
+6. **Wrapping a plasmid that is too big to deliver** (Ch. 6) — a three-vessel mixing station with a caliper that opens to the measured particle diameter and a centre-zero meter for its charge. Scrub the timeline and watch the zeta potential cross zero as the coat goes on: 77.5 nm at +21.3 mV becomes 131.3 nm at −21.8 mV.
+7. **How much virus do you actually have?** (Ch. 7) — two column gauges and a walking beam that reads vector copies per cell, with a detent wheel carrying the 0.1–0.3 multiplicity band the chapter builds Cas9 lines at.
+8. **Will your editor even fit in the capsid?** (Ch. 8) — a channel ruled in kilobases with a hard stop at 4.8 kb. SpCas9 plus a promoter overruns it by 0.7 kb, which is why SaCas9 exists in this field. Beside it, a gel whose T7E1 bands are predicted before they are run.
+9. **How big is the screen you just signed up for?** (Ch. 9) — a cuvette board that rebuilds as you change the number of buffers and programs, and totals the cells. Four buffers against five programs comes to 4,800,000 cells, exactly as the chapter's worked example says.
+
+![The capsid packing gauge](images/capsid-gauge.png)
 
 ## How it is built
 

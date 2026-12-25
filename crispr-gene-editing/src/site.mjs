@@ -9,14 +9,15 @@ import { IDAA_TABLE } from "./models.mjs";
 import * as F1 from "./fig1.mjs"; import * as F2 from "./fig2.mjs"; import * as F3 from "./fig3.mjs";
 import * as F4 from "./fig4.mjs"; import * as F5 from "./fig5.mjs"; import * as F6 from "./fig6.mjs";
 import * as F7 from "./fig7.mjs";
+import * as F8 from "./fig8.mjs"; import * as F9 from "./fig9.mjs"; import * as F10 from "./fig10.mjs";
 import { CSS } from "./style.mjs";
-import { slider, choice, readoutRow, q } from "./ui.mjs";
+import { slider, choice, readoutRow, q, timeline } from "./ui.mjs";
 import { PARTS } from "./parts.mjs";
 
 const theme = process.argv.includes("--light") ? "light" : "dark";
 const OUT = process.argv.includes("--light") ? "dist-light" : "..";
-mkdirSync(OUT, { recursive: true });
 process.chdir(import.meta.dirname);
+mkdirSync(OUT, { recursive: true });
 const suffix = theme === "light" ? "-light" : "";
 const page = (name) => name + suffix + ".html";
 
@@ -36,13 +37,7 @@ const predict = (id, qq, a) => `
   <div class="predict-a" id="${id}" hidden><p>${a}</p></div>
 </div>`;
 
-export const timeline = (id, steps) => `
-<div class="tl" id="${id}">
-  <div class="tl-head"><span class="tl-day" data-day></span><strong data-step-title></strong></div>
-  <input type="range" min="0" max="${steps.length - 1}" step="1" value="0" aria-label="Protocol day">
-  <div class="tl-marks" data-marks></div>
-  <div class="tl-body" data-step-body></div>
-</div>`;
+
 
 
 
@@ -118,8 +113,8 @@ function shell({ title, search, body, script, current }) {
 }
 
 /* ---------- build each part ---------- */
-const FIGS = { f1: F1, f2: F2, f3: F3, f4: F4, f5: F5, f6: F6, f7: F7 };
-const LIVE = { f1: L.F1, f2: L.F2, f3: L.F3, f4: L.F4, f5: L.F5, f6: L.F6, f7: L.F7 };
+const FIGS = { f1: F1, f2: F2, f3: F3, f4: F4, f5: F5, f6: F6, f7: F7, f8: F8, f9: F9, f10: F10 };
+const LIVE = { f1: L.F1, f2: L.F2, f3: L.F3, f4: L.F4, f5: L.F5, f6: L.F6, f7: L.F7, f8: L.F8, f9: L.F9, f10: L.F10 };
 const scope = (consts, live) => "{\n" + consts + "\nconst at = (p) => iso(p, P);\n" + live + "\n}\n";
 
 for (let i = 0; i < PARTS.length; i++) {

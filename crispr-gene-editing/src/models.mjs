@@ -449,7 +449,10 @@ function cCheckPlate(wellsPerCondition) {
 
 
 export { NUCLEASE, findPamSites, gcPercent, cutGeometry, seedOf, designRules, mismatchVerdict, tideFit, IDAA_TABLE, isFrameshift, idaaAnalyse, rnpMix, vectorCopyNumber, transductionTitre, cfuPerMl, moiPlan, standardCurveCheck, cCheckActivity, cCheckPlate,
-  DETECTION_METHODS, methodReport, methodFits };
+  DETECTION_METHODS, methodReport, methodFits,
+  RRPHC_STAGES, RRPHC_TYPICAL, rrphcMix, rrphcVerdict,
+  AAV_LIMIT_KB, SCAAV_LIMIT_KB, CAS9_KB, cargoFit, t7e1Bands, T7E1_EXAMPLES, AAV_YIELD,
+  CELLS_PER_EP, epPlan };
 
 /* ---------------------------------------------------------------
    7. Choosing a detection method — Ch. 2, Sects. 2-8, pp. 17-20.
@@ -533,4 +536,119 @@ function methodFits(methodId, need) {
   if (need === 'sequence') return m.id === 'tangs';
   if (need === 'cheap') return m.id === 'tide' || m.id === 'idaa' || m.id === 'mse' || m.id === 'hrm';
   return false;
+}
+
+/* ---------------------------------------------------------------
+   8. The artificial virus — Ch. 6, Sects. 3.3-3.4, pp. 85-88.
+   A CRISPR-Cas9 plasmid is over 10 kb, which the chapter names as the
+   barrier. RRPHC answers it by wrapping the plasmid twice: first in a
+   fluorinated branched polyethylenimine, then in an RRPH coat. The
+   chapter measured both stages, and the second flips the charge.
+   --------------------------------------------------------------- */
+const RRPHC_STAGES = [
+  { id: 'plasmid', label: 'Plasmid alone', minutes: 0, diameter: null, zeta: null,
+    what: 'A CRISPR-Cas9 plasmid on its own.',
+    note: 'Ch. 6 names the size as the barrier: the plasmid is over 10 kb, and conventional transfection ' +
+          'carries it badly.' },
+  { id: 'core', label: 'PF33 core', minutes: 25, diameter: 77.5, diameterSd: 3.6, zeta: 21.3, zetaSd: 2.3,
+    what: 'Plasmid condensed by PF33, the fluorinated polyethylenimine grafted to 33%.',
+    note: 'Measured by dynamic light scattering: 77.5 ± 3.6 nm, and a zeta potential of +21.3 ± 2.3 mV. ' +
+          'The particle is small and positively charged.' },
+  { id: 'coated', label: 'RRPH coat', minutes: 40, diameter: 131.3, diameterSd: 4.2, zeta: -21.8, zetaSd: 1.8,
+    what: 'The core wrapped in RRPH.',
+    note: 'The diameter escalates to 131.3 ± 4.2 nm and the zeta potential overhauls to −21.8 ± 1.8 mV. ' +
+          'The sign change is the evidence that the negative RRPH wrapped the particle.' }
+];
+/* The chapter's general expectation for a finished particle. */
+const RRPHC_TYPICAL = { diameterLo: 100, diameterHi: 200, zetaAbout: -20 };
+
+function rrphcMix(plasmidUg) {
+  const scale = plasmidUg / 5;                 // the protocol is written for 5 µg
+  const rrphUl = 30 * scale;
+  return {
+    plasmidUg, pbsUl: 50 * scale,
+    pfUg: 50 * scale, mediaUl: 50 * scale,
+    rrphUl, rrphUg: rrphUl * 5,                // the stock is 5 µg/µL
+    totalUl: (50 + 50 + 30) * scale,
+    pfPerPlasmid: 10, rrphPerPlasmid: 30,      // by mass, fixed by the protocol
+    matchesBook: Math.abs(plasmidUg - 5) < 1e-9
+  };
+}
+
+/* Does a finished particle sit where the chapter expects one to? */
+function rrphcVerdict(stage) {
+  const s = RRPHC_STAGES.find((x) => x.id === stage);
+  if (s.diameter === null) return { inRange: null, note: s.note };
+  return {
+    inRange: s.diameter >= RRPHC_TYPICAL.diameterLo && s.diameter <= RRPHC_TYPICAL.diameterHi,
+    negative: s.zeta < 0,
+    note: s.note
+  };
+}
+
+/* ---------------------------------------------------------------
+   9. Fitting CRISPR into AAV — Ch. 8, Sect. 1 and Figs. 2-3, pp. 111-115.
+   --------------------------------------------------------------- */
+const AAV_LIMIT_KB = 4.8;        // single-stranded AAV, foreign DNA
+const SCAAV_LIMIT_KB = 2.4;      // self-complementary AAV
+const CAS9_KB = { spcas9: 4.1, sacas9: 3.1, none: 0 };
+
+function cargoFit(parts, selfComplementary) {
+  const limit = selfComplementary ? SCAAV_LIMIT_KB : AAV_LIMIT_KB;
+  const total = parts.reduce((s, p) => s + p.kb, 0);
+  return {
+    total: +total.toFixed(3), limit,
+    fits: total <= limit + 1e-9,
+    headroom: +(limit - total).toFixed(3),
+    over: +Math.max(0, total - limit).toFixed(3),
+    vector: selfComplementary ? 'self-complementary AAV' : 'single-stranded AAV'
+  };
+}
+
+/* A T7E1 digest of an amplicon cut once: two fragments that sum to the
+   amplicon. The chapter prints three real pairs, which this must match. */
+function t7e1Bands(ampliconBp, cutFromStart) {
+  if (cutFromStart <= 0 || cutFromStart >= ampliconBp) {
+    return { bands: null, note: 'The cut has to fall inside the amplicon.' };
+  }
+  const a = Math.round(cutFromStart), b = Math.round(ampliconBp - cutFromStart);
+  return {
+    bands: [Math.max(a, b), Math.min(a, b)],
+    sum: a + b,
+    resolvable: Math.abs(a - b) >= 30,
+    note: Math.abs(a - b) < 30
+      ? 'The two fragments are within 30 bp of each other, so they will not separate cleanly on a gel.'
+      : null
+  };
+}
+const T7E1_EXAMPLES = [
+  { id: 'ltr1', name: 'HIV-1 5′ LTR, gRNA LTR1', cells: 'HeLaP4-NLtr', nuclease: 'SpCas9',
+    amplicon: 778, bands: [446, 332] },
+  { id: 'ltr2', name: 'HIV-1 5′ LTR, gRNA LTR2', cells: 'HeLaP4-NLtr', nuclease: 'SpCas9',
+    amplicon: 778, bands: [467, 311] },
+  { id: 'mir122', name: 'miR-122 locus', cells: 'Hepa1-6', nuclease: 'SaCas9',
+    amplicon: 1014, bands: [697, 317] }
+];
+/* Fig. 3b: vector particles per 150 cm² dish, by serotype, estimated by qPCR. */
+const AAV_YIELD = [
+  { serotype: 'AAV2', particles: 1.8e11 }, { serotype: 'AAV6', particles: 4.9e10 },
+  { serotype: 'AAV8', particles: 1.2e11 }, { serotype: 'AAV9', particles: 1.0e11 }
+];
+
+/* ---------------------------------------------------------------
+   10. Planning an electroporation screen — Ch. 9, Note 2, p. 133.
+   200,000 cells per electroporation, plus one un-electroporated
+   reference per buffer for viability and GFP expression.
+   --------------------------------------------------------------- */
+const CELLS_PER_EP = 200000;
+
+function epPlan(buffers, programs) {
+  const perTube = (programs + 1) * CELLS_PER_EP;   // the +1 is the reference
+  return {
+    buffers, programs, tubes: buffers,
+    conditions: buffers * programs,
+    perTube, total: buffers * perTube,
+    cellsPerEp: CELLS_PER_EP,
+    matchesBook: buffers === 4 && programs === 5 && perTube === 1200000 && buffers * perTube === 4800000
+  };
 }
