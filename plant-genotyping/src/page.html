@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plant genotyping bench</title>
+<meta name="claude:search" content="Interactive lesson on plant genotyping (DNA fingerprinting of plants) built around an isometric gel electrophoresis bench. Solve textbook problems on sugarcane cultivars, change the gel, enzyme and instrument, and see the effect on allele calls, cultivar identification, similarity trees and the number of seedlings a breeder must grow. In English, Tagalog, Spanish and Portuguese.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..115,400..700&display=swap">
+<style>
+/*ISO*/
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1f17);--ink:light-dark(#10261c,#e6f1e9);--soft:light-dark(#4a6155,#a3bcad);--tint:light-dark(#e9f1ea,#143327);--rule:light-dark(#c3d2c7,#2c4e3e);--hot:light-dark(#b0400a,#ffa366);--field:light-dark(#123c2c,#0f3325);--on:#eaf4ec;--on2:#a9c8b5;--band:#ff9d5c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;accent-color:var(--hot)}
+h1,h2,h3{font-stretch:88%;font-weight:650;line-height:1.08;margin:0;text-wrap:balance}h2{font-size:clamp(28px,3.4vw,40px)}h3{font-size:22px}
+p{margin:0;max-width:66ch}.wrap{max-width:1240px;margin:auto;padding-inline:clamp(16px,3vw,32px)}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.on :focus-visible,.on:focus-visible{outline-color:var(--band)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button,.act{min-height:44px;padding:8px 14px;border:0;border-radius:4px;background:var(--tint);text-align:start}
+.btns button:hover,.act:hover{background:var(--rule)}
+.btns [aria-pressed=true],.act,.btns .act{background:var(--ink);color:var(--bg)}.act:hover,.btns .act:hover{background:var(--soft)}
+.btns .ok{background:#1f7a4d;color:#fff}.btns .no{background:transparent;box-shadow:inset 0 0 0 2px var(--hot);color:var(--hot)}
+label,.lab{display:block;font-weight:600;font-size:15px}input[type=range]{width:100%;height:32px;margin:0}
+select,input[type=number]{min-height:44px;font-size:16px;padding:6px 10px;border:1px solid var(--soft);border-radius:4px;background:var(--bg);max-width:100%}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.row output{font-variant-numeric:tabular-nums;font-weight:600}
+.src{font-size:14px;color:var(--soft)}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.work{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);align-items:stretch}
+.on{background:var(--field);color:var(--on)}
+.rig{padding:28px clamp(16px,2.6vw,40px) 22px;display:flex;flex-direction:column;gap:8px}
+.rig h1{font-size:clamp(32px,3.2vw,46px)}.rig>p{color:var(--on2);max-width:60ch}
+.iso{--anatomy-paper:var(--field);--anatomy-face:light-dark(#1b4c39,#174231);--anatomy-top:light-dark(#1d503d,#194735);--anatomy-shade-0:light-dark(#0d2f22,#0a261b);--anatomy-shade-1:light-dark(#0f3426,#0c2b1f);--anatomy-shade-2:light-dark(#123a2b,#0f3124);--anatomy-shade-3:light-dark(#164231,#123829);--anatomy-lit-top:#3b7359;--anatomy-lit-shade:#255540;--anatomy-hi:#d3e7d9;--anatomy-mid:#7fa891;--anatomy-lo:#52806a;--anatomy-faint:#33614c;--anatomy-lit:#fff;--anatomy-halo:#04130c;--anatomy-halo-opacity:.6;--anatomy-dot:#eaf4ec;--anatomy-weight:.8px;--anatomy-mono:Archivo,Arial,sans-serif}
+.top{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:center}.top h1{flex:1 1 300px}.lg{display:flex;gap:10px;align-items:center}.lg select{background:light-dark(#1b4c39,#174231);border-color:var(--on2)}
+.stage{position:relative;touch-action:pan-y;cursor:ew-resize}
+.stage svg{font-weight:500}.liq .iso-top{fill:light-dark(#0b3a38,#082d2c)}.gel .iso-top{fill:light-dark(#0b2a1e,#071d14)}
+.well{fill:#04130c;stroke:var(--anatomy-lo);stroke-width:.6}
+.bd{fill:#d9efe0}.bd.s{fill:var(--band)}.bd.off{opacity:.28}
+.plug{fill:light-dark(#0b2a1e,#071d14);stroke:var(--anatomy-lo);stroke-width:.4}
+[data-p=ray]{fill:none;stroke:#fff;stroke-width:1.2;opacity:.75}
+[data-p=hits] path{fill:transparent}[data-p=hits] path.cur{fill:#fff;fill-opacity:.09}
+.lampr{fill:var(--anatomy-shade-0);stroke:var(--anatomy-mid);stroke-width:.7}.lampr.lit{fill:#fff;stroke:#fff}.lampr.lit.s{fill:var(--band);stroke:var(--band)}
+.iso-face-text[data-lane="9"]{fill:var(--band)}.smp .iso-top{fill:var(--band)}
+.cb-o,.cb-i{fill:none;stroke-linecap:round}.cb-o{stroke:var(--anatomy-mid);stroke-width:4.4}.cb-i{stroke:var(--anatomy-shade-0);stroke-width:3}
+.leaf{fill:#6fb487}.leaf.w{fill:var(--band)}
+.read{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between;font-variant-numeric:tabular-nums}.read b{font-weight:650}.read span{color:var(--on2)}
+.panel{padding:28px clamp(16px,2.4vw,36px) 28px;display:flex;flex-direction:column;gap:16px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}.tabs button{min-width:44px;min-height:44px;border:0;border-radius:4px;background:var(--tint);font-weight:650;padding:0 12px}.tabs [aria-pressed=true]{background:var(--ink);color:var(--bg)}.tabs .done:not([aria-pressed=true]){background:#1f7a4d;color:#fff}
+.panel h2{font-size:28px}.ctl{display:grid;gap:14px}.fb{padding:12px 14px;background:var(--tint);border-radius:4px}.fb:empty{display:none}
+.see{margin-top:auto;padding-top:16px;border-top:1px solid var(--rule)}.see svg{margin-top:8px}.hold{display:flex;flex-direction:column;gap:8px;position:sticky;top:24px}.hold>p{color:var(--on2);max-width:82ch}.chain{position:sticky;bottom:0;z-index:2}
+.chain{grid-column:1/-1;background:light-dark(#0c2e21,#0a271b);color:var(--on);padding:18px clamp(16px,2.6vw,40px) 20px}
+.chain ol{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.chain li{padding:10px 26px 10px 14px;background:light-dark(#1b4c39,#174231);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%)}
+.chain li.ch{background:var(--band);color:#1d0d02}
+.chain .n{font-size:14px;display:block;line-height:1.3}.chain .v{font-size:27px;font-weight:650;font-stretch:88%;line-height:1.2;display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.chain .w{font-size:14px;line-height:1.3;display:block}
+@media(max-width:1000px){.work{grid-template-columns:minmax(0,1fr)}.hold{position:static}.chain{padding-block:8px}.chain h3,.chain .w{display:none}.chain ol{margin:0;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.chain li{padding:5px 14px 5px 8px;clip-path:none}.chain .n{font-size:13px;line-height:1.2}.chain .v{font-size:18px}}
+@media(max-width:600px){.rig{padding-block:20px 12px}.stage svg{width:108%;margin-inline:-4%}.rig{overflow:hidden}.chain{padding-inline:8px}}
+</style>
+<main>
+<section class="work" aria-label="Problems on the bench">
+<div class="rig on"><div class="hold">
+<div class="top"><h1>Plant genotyping bench</h1><div class="lg"><label for="lang">Language</label><select id="lang"><option value="en" lang="en">English</option><option value="tl" lang="tl">Tagalog</option><option value="es" lang="es">Español</option><option value="pt" lang="pt">Português</option></select></div></div>
+<p>Nine sugarcane cultivars and one sample, run side by side for one DNA marker. Each bar is a DNA fragment; its place along the gel is its length in base pairs (bp). Drag the reading bar, or tap a lane to compare it.</p>
+<div class="iso"><div class="stage" id="stage" tabindex="0" role="slider" aria-label="Reading bar. Arrow keys move it one base pair" aria-valuemin="188" aria-valuemax="242">/*FIG1*/</div></div>
+<div class="read"><div id="rd" aria-live="off"></div><span id="rd2"></span></div>
+</div></div>
+<div class="panel" id="panel">
+<div class="tabs" id="tabs" role="group" aria-label="Choose a problem"></div>
+<h2 id="pt"></h2><p id="pq"></p>
+<div class="btns" id="pa"></div>
+<div class="ctl" id="ctl"></div>
+<div class="fb" id="fb" role="status"></div>
+<p class="src" id="ps"></p>
+<div class="see"><h3>What the detector sees</h3>
+<div style="margin-top:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label for="cmp">Sample beside</label><select id="cmp"></select></div>
+<svg class="plot" id="trace" role="img" aria-label="Detector traces of the reference lane and the sample"></svg>
+<p id="tr"></p></div>
+</div>
+<div class="chain"><h3>What this does to the whole system</h3><ol id="chain"></ol></div>
+</section>
+
+<style>
+.sec{padding-block:clamp(44px,6vw,76px)}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(24px,4vw,56px);margin-top:24px}.two>*{display:flex;flex-direction:column;gap:16px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.plot{width:100%;height:auto;display:block;font:14px Archivo,Arial,sans-serif}.plot text{fill:var(--ink)}.plot .m{fill:var(--soft)}
+.lead2{margin-top:12px;font-size:18px;color:var(--soft)}
+</style>
+<section class="sec" style="background:light-dark(#d3e2d7,#1f4938);--tint:var(--bg)"><div class="wrap">
+<h2>How alike are two plants?</h2>
+<p class="lead2">Three formulas turn shared bands into a similarity. They disagree about one thing: whether a band that both plants lack counts as agreement.</p>
+<div class="two"><div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><label for="pi">Plant i</label><select id="pi" style="width:100%"></select></div><div><label for="pj">Plant j</label><select id="pj" style="width:100%"></select></div></div>
+<table id="abcd" style="width:100%"></table>
+<div class="btns" id="coef" role="group" aria-label="Similarity coefficient"></div>
+<p id="fx" style="font-size:18px"></p>
+<form id="cf" style="display:flex;flex-wrap:wrap;gap:8px;align-items:end"><div><label for="ca">Your answer, two decimals</label><input id="ca" type="number" step="0.01" min="0" max="1" inputmode="decimal" style="width:9em"></div><button class="act">Check it</button></form>
+<div class="fb" id="cfb" role="status"></div>
+</div><div>
+<h3 id="tt"></h3>
+<svg class="plot" id="tree" role="img" aria-label="Similarity tree of the nine cultivars"></svg>
+<p id="tn"></p>
+<p class="src">Formulas: chapter 8, p. 117. Alleles: Table 9.1, p. 138. Clustering: UPGMA (average linkage), as in the taro study.</p>
+</div></div></div></section>
+
+<section class="on"><div class="wrap sec">
+<h2>How many seedlings must the breeder grow?</h2>
+<p class="lead2" style="color:var(--on2)">Chapter 20 crosses two wheats, ‘Silverstar’ and ‘Frame’, and wants one line with every good allele. Markers find that line, so errors on the gel bench cost seedlings here.</p>
+<div class="two" style="grid-template-columns:var(--c,minmax(0,1.75fr) minmax(0,1fr))"><div>
+<div class="iso" id="field">/*FIG2*/</div>
+<div class="read"><div id="fr"></div><span id="fr2"></span></div>
+<div class="btns fcv"><button type="button" id="sow1" class="act">Sow one batch</button><button type="button" id="sow100">Sow 100 batches</button></div><p id="tl" class="fcv" role="status"></p>
+</div><div id="fc" class="fcv"></div></div></div></section>
+<style>.fcv{--tint:light-dark(#1f5440,#1a4a38);--ink:#eaf4ec;--bg:light-dark(#123c2c,#0f3325);--rule:#2f6b53;--soft:#a9c8b5;--hot:#ff9d5c;color:var(--ink)}@media(max-width:900px){.two{--c:minmax(0,1fr)}}#genes{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px 12px;margin-top:8px}#genes label{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:500}#genes input{width:24px;height:24px;flex:none;margin:0}</style>
+
+<section class="sec"><div class="wrap">
+<h2>Four sums from the book</h2>
+<p class="lead2">Each opens with the book’s numbers. Change one and see what moves.</p>
+<div id="sums"></div>
+</div></section>
+<style>.sum{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:16px 36px;padding-block:24px;border-top:1px solid var(--rule)}#sums{margin-top:24px}.sum>div{display:flex;flex-direction:column;gap:8px}.sum .big{font-size:38px;font-weight:650;font-stretch:88%;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--hot)}.sum input{width:100%}@media(max-width:900px){.sum{grid-template-columns:minmax(0,1fr)}}</style>
+
+<section class="sec" style="background:var(--tint)"><div class="wrap">
+<h2>What is from the book, and what is modelled</h2>
+<div class="two" style="grid-template-columns:var(--c,1fr 1fr)"><div>
+<h3>From the book</h3>
+<p>The allele sizes of the nine cultivars, the 3 bp and 1 bp resolution limits, the 2 bp stutter step, the one-base A error, the 2 to 6 bp instrument gap, the three similarity formulas, the wheat cross and its wanted alleles, and the opening numbers in the four sums.</p>
+<p class="src">R.J. Henry (ed.), Plant Genotyping: the DNA Fingerprinting of Plants, CABI Publishing, 2001.</p>
+</div><div>
+<h3>Modelled for this lesson</h3>
+<p>The book lists allele sizes, not raw peaks, so peak heights, uneven A shares and stutter strength per lane are fixed values chosen here. The book does not say how this marker stutters. The 8 bp limit for standard agarose is an assumption; the book says only that its sizing is poor.</p>
+<p>Seedling numbers assume no interference between crossovers, and the same recombination between neighbouring genes on 2B. A line is picked correctly only if every marker is called correctly.</p>
+</div></div></div></section>
+</main>
+<script>
+{
+/*KIT*/
+/*MODEL*/
+/*TEXT*/
+/*LIVE*/
+}
+</script></body></html>
