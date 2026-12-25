@@ -16,7 +16,7 @@ export const en = {
   kicker: "Interactive lesson",
   title: "CRISPR gene editing, one bench at a time",
   standfirst:
-    `Six problems from <em>${BOOK.title}</em>, each built as an instrument you can drive. ` +
+    `All twenty-one chapters of <em>${BOOK.title}</em>, each built as an instrument you can drive. ` +
     `Change what the protocol lets you change, and watch which readings move and which do not.`,
   sourceLine:
     `${BOOK.editor}, <em>${BOOK.title}</em>. ${BOOK.series}. ${BOOK.pub}.`,
