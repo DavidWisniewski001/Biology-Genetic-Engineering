@@ -69,3 +69,9 @@ node src/build.mjs
 | `vendor/anatomy/` | The drawing kit, [Anatomy](https://github.com/wheresryan22/anatomy) by Ryan, MIT license |
 
 If you change an English sentence, change its key in the translation file too, or it will show in English in the other languages.
+
+## Get the book
+
+This lesson is an unofficial study aid. It isn't affiliated with or endorsed by the authors or publishers, and it doesn't replace the book. Please buy from the original publisher:
+
+- R. J. Henry (ed.), *Plant Genotyping: the DNA Fingerprinting of Plants* (CABI Publishing, 2001): [CABI](https://www.cabidigitallibrary.org/doi/book/10.1079/9780851995151.0000)

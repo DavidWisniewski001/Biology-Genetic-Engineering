@@ -87,3 +87,9 @@ The book itself is not in this repository. Every problem cites its chapter, sect
 Chapter 3 (Brinkman and van Steensel) is open access under CC BY 4.0; the rest is cited, not reproduced.
 
 **For learning only.** These are teaching models of laboratory protocols, not a substitute for the protocols themselves. Every quantity, control and safety step in the book stays in force at the bench. Lentiviral and AAV vector work is governed by your institution's biosafety committee, which is outside the book and outside this lesson.
+
+## Get the book
+
+This lesson is an unofficial study aid. It isn't affiliated with or endorsed by the authors or publishers, and it doesn't replace the book. Please buy from the original publisher:
+
+- Y. Luo (ed.), *CRISPR Gene Editing: Methods and Protocols* (Humana Press / Springer, 2019): [Springer](https://doi.org/10.1007/978-1-4939-9170-9)
