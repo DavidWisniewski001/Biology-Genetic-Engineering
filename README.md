@@ -8,6 +8,7 @@ Interactive biology lessons. Each lesson has its own folder and runs in a web br
 | [CRISPR gene editing](crispr-gene-editing/) | Guide design, PAM and cut geometry, indel detection methods, TIDE decomposition, IDAA fingerprints, RNP stoichiometry, surrogate reporters, delivery, therapy and library screening | English |
 | [Immunology](immunology/) | The immune system in ten machines: receptor recombination, thymic selection, two signals, affinity maturation, antibody half-lives, complement, antigen presentation, dendritic cells, leukocyte migration and HLA disease risk | English |
 | [Water and pH](water-and-ph/) | Six machines on ions in water, the pH scale, strong bases, weak acids, buffers and net charge | English |
+| [Ergothioneine](ergothioneine/) | A mushroom antioxidant in four benches: content per serving, transport into cells, build-up over weeks and recharging by glutathione | English, Tagalog, Spanish, Portuguese |
 
 ![The plant genotyping bench](plant-genotyping/images/bench.png)
 
@@ -16,5 +17,7 @@ Interactive biology lessons. Each lesson has its own folder and runs in a web br
 ![The complement ring](immunology/images/complement-ring.png)
 
 ![The buffer bench](water-and-ph/images/buffer-bench.png)
+
+![The ergothioneine drying bench](ergothioneine/images/drying-bench.png)
 
 To use a lesson, download this repository (**Code**, then **Download ZIP**), unzip it, and open the `index.html` in the lesson's folder.
