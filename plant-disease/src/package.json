@@ -1,0 +1,11 @@
+{
+  "name": "plant-disease-lesson",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test.mjs && node test-text.mjs",
+    "test:page": "node test-page.mjs"
+  },
+  "devDependencies": { "esbuild": "^0.28.2", "playwright-core": "^1.66.1" }
+}

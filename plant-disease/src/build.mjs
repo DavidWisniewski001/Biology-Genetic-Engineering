@@ -1,0 +1,7 @@
+// Bundles the lesson into one file, ../index.html. Needs esbuild: npm install
+import { buildSync } from "esbuild"; import { readFileSync, writeFileSync } from "node:fs";
+import { TEXT } from "./text.mjs";
+process.chdir(import.meta.dirname);
+const js = buildSync({ entryPoints: ["app.js"], bundle: true, minify: false, format: "iife", target: "es2021", charset: "utf8", write: false }).outputFiles[0].text.replaceAll("</script", "<\\/script");
+const css = readFileSync("vendor/anatomy/iso.css", "utf8") + readFileSync("style.css", "utf8");
+writeFileSync("../index.html", `<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${TEXT.en.title}</title><meta name="claude:search" content="An interactive plant pathology lesson. Six problems with sliders and isometric drawings cover rating leaves, exponential, logistic and monomolecular epidemics, disease gradients and AUDPC. A plant clinic lets the learner run tests to identify the pathogen, a treatment bench checks a control plan, and a searchable field guide covers 18 plant diseases and disorders. It is available in English, Tagalog, Spanish and Portuguese."><style>${css}</style></head><body class="iso" data-theme="light"><a class="skip" href="#rating"></a><nav></nav><main></main><noscript>This lesson needs JavaScript for its figures.</noscript><script>${js}</script></body></html>`);
