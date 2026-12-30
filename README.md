@@ -10,6 +10,7 @@ Interactive biology lessons. Each lesson has its own folder and runs in a web br
 | [Plant disease](plant-disease/) | How epidemics grow and what slows them, a clinic for identifying plant pathogens, a treatment planner and a field guide to 18 problems | English, Tagalog, Spanish, Portuguese |
 | [Water and pH](water-and-ph/) | Six machines on ions in water, the pH scale, strong bases, weak acids, buffers and net charge | English |
 | [Ergothioneine](ergothioneine/) | A mushroom antioxidant in four benches: content per serving, transport into cells, build-up over weeks and recharging by glutathione | English, Tagalog, Spanish, Portuguese |
+| [Growing carnivorous plants](carnivorous-plants/) | How a flytrap counts touches, how a bladderwort sucks in prey, and what a flytrap needs from light, water and winter | English |
 | [Fish breeding](fish-breeding/) | Eight problems on soft water, pH, the nitrogen cycle, live food for fry, medicine doses, saving eggs, livebearer broods and spring spawning, plus a table of 27 fish | English |
 
 ![The plant genotyping bench](plant-genotyping/images/bench.png)
@@ -23,6 +24,8 @@ Interactive biology lessons. Each lesson has its own folder and runs in a web br
 ![The buffer bench](water-and-ph/images/buffer-bench.png)
 
 ![The ergothioneine drying bench](ergothioneine/images/drying-bench.png)
+
+![The carnivorous plant terrarium](carnivorous-plants/images/lamp-terrarium.png)
 
 ![The fish breeding garden pond](fish-breeding/images/garden-pond.png)
 
