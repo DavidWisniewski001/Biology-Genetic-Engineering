@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fish breeding lesson</title>
+<meta name="claude:search" content="An interactive lesson on breeding aquarium fish, built from the Interpet Guide to Fish Breeding by Chris Andrews. Eight hands-on problems with sliders and isometric drawings of tanks: mixing soft water, pH, the new tank nitrogen cycle, brineshrimp for fry, dosing medicine, saving eggs, livebearer broods and spring spawning. Also a table of breeding conditions for 27 fish.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Familjen+Grotesk:wght@600;700&display=swap">
+<style>/*KIT*/</style>
+<style>
+/* Colours come from the neon tetra: electric blue, red belly, on white. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1a22);--ink:light-dark(#10242d,#e6f1f4);--soft:light-dark(#4a5f69,#a5bcc5);--blue:light-dark(#00617f,#00475e);--link:light-dark(#00617f,#5fd0ec);--red:light-dark(#c4241b,#ff7a6e);--good:light-dark(#0b6b3a,#6fd79b);--line:light-dark(#cfdbe0,#28414c);--field:light-dark(#e3f4f8,#10303c);--fig:light-dark(#f3fafc,#0f2530);
+--water:light-dark(#1a9cc0,#3fb6d8);--leaf:light-dark(#3f9a4e,#4f9e57);--leaf2:light-dark(#22652f,#a2dba2);--h:"Familjen Grotesk",system-ui,sans-serif;--shrimp:light-dark(#e8762c,#ff9a55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible Next",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--h);line-height:1.08;margin:0;text-wrap:balance}h2{font-size:clamp(30px,4.4vw,46px);max-width:20ch}h3{font-size:22px;margin-bottom:10px}
+p{margin:0 0 12px;max-width:66ch}a{color:var(--link)}.w{}.wrap{max-width:1200px;margin:auto;padding-inline:clamp(16px,4vw,40px)}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.scroll{overflow-x:auto}sup{line-height:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{background:var(--blue);color:#fff;--paper:light-dark(#00617f,#00475e)}
+.top .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:center;padding-block:36px 28px}
+.top h1{font-size:clamp(38px,5.4vw,60px)}.top p{margin:18px 0 0;font-size:18px;max-width:44ch}.top a{color:#fff}
+#toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+#toc .wrap{display:flex;gap:4px;overflow-x:auto;padding-block:6px}#toc a{flex:none;padding:10px 12px;color:var(--ink);text-decoration:none;border-radius:6px;min-height:44px}#toc a[aria-current]{background:var(--ink);color:var(--bg)}
+@media(max-width:800px){.top .wrap{grid-template-columns:minmax(0,1fr);padding-top:28px}#hero{order:-1}}
+</style>
+<header class="top"><div class="wrap"><div><h1>Fish breeding, one tank at a time</h1><p>Eight problems from the <cite>Interpet Guide to Fish Breeding</cite> by Dr Chris Andrews. Change the water, the food or the season and see what it does to the eggs and fry. The soft water problem uses the book’s own worked example. The other seven are written from its rules and tables.</p></div><div id="hero" class="iso" aria-hidden="true"></div></div></header>
+<nav id="toc" aria-label="Problems"><div class="wrap"></div></nav>
+<style>
+.prob{padding-block:56px 64px}.prob:nth-of-type(even){background:var(--field);--fig:var(--field)}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 56px;margin-bottom:28px}
+.intro .q{padding-top:4px}.page{color:var(--soft);font-size:15px}.intro h2+p{margin-top:18px}
+.opts{display:grid;gap:8px;margin-top:10px}.opts button{text-align:left;padding:10px 14px;min-height:44px;border:1.5px solid var(--ink);background:var(--bg);border-radius:8px}.opts button:hover{border-color:var(--link)}
+.opts button[data-r=y]{border-color:var(--good);box-shadow:inset 0 0 0 1.5px var(--good);font-weight:600}.opts button[data-r=n]{border-color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}
+.fb{margin-top:10px;min-height:1.5em}.fb b{color:var(--good)}.fb b.no{color:var(--red)}
+.lab{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:20px 40px;align-items:start}
+.stage{background:var(--fig)}.names{display:flex;justify-content:space-around;gap:12px;color:var(--soft);font-size:15px;text-align:center;margin-top:-6px}
+.say{font-weight:600;font-size:19px;margin:16px 0 4px;min-height:3.1em;max-width:none}.say.ok{color:var(--good)}.say.bad{color:var(--red)}
+.moved{color:var(--soft);min-height:3.1em;max-width:none}.note{color:var(--soft);font-size:15px}
+.ctl{display:grid;gap:14px}.ctl label,.ctl legend{display:flex;justify-content:space-between;gap:10px;font-size:16px;padding:0;width:100%}.ctl output{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.ctl i{font-family:Georgia,serif}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--link)}
+fieldset{border:0;margin:0;padding:0}.seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.seg button{padding:8px 12px;min-height:44px;border:1.5px solid var(--line);background:var(--bg);border-radius:8px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.reset{min-height:44px;padding:8px 16px;border:1.5px solid var(--ink);background:none;border-radius:8px;justify-self:start}
+table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}thead th{color:var(--soft);font-weight:400;font-size:15px}tbody th{font-weight:400}.res td{font-variant-numeric:tabular-nums}.res td:nth-child(2){font-weight:700}.res .chg td:nth-child(2){color:var(--red)}
+.res{margin-top:18px}.plot{margin-top:18px}.plot h4{font:600 16px var(--h);margin:0 0 4px}.plot svg{display:block;width:100%;height:210px}.plot text{font-size:14px;fill:var(--soft)}
+.learn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 56px;margin-top:44px}.learn ul{padding-left:20px;margin:0 0 12px;max-width:66ch}.learn li{margin-bottom:6px}.eq{font:600 21px/1.5 var(--h);color:var(--link)}.steps{padding-left:22px;margin:0}.steps li{padding-block:4px;font-variant-numeric:tabular-nums}.steps li::marker{color:var(--soft)}
+.chk{margin-top:44px;max-width:760px}.chk p{font-size:18px}.signs{margin-top:44px}
+@media(max-width:900px){.intro,.lab,.learn{grid-template-columns:minmax(0,1fr)}.prob{padding-block:40px 48px}}
+@media(max-width:900px){.lab{gap:0}.lab>div:first-child{display:contents}.stage{position:sticky;top:57px;z-index:2}.stage svg{max-height:38vh}.plot{order:3;margin-top:24px}.ctl{margin-top:8px}}
+@media(max-width:600px){.names{font-size:14px}.plot svg{height:190px}.stage{margin-inline:-12px}}
+.signs td,.signs th{min-width:150px}
+/* figures */
+.iso{--anatomy-paper:var(--fig);--anatomy-face:var(--bg);--anatomy-top:light-dark(#fff,#24414d);--anatomy-shade-0:light-dark(#cfdde2,#0b1d26);--anatomy-shade-1:light-dark(#dbe7eb,#10262f);--anatomy-shade-2:light-dark(#e7f0f3,#162f3a);--anatomy-shade-3:light-dark(#f1f7f9,#1c3946);--anatomy-lit-top:light-dark(#fff,#3a5c69);--anatomy-lit-shade:light-dark(#eef5f7,#25424e);--anatomy-hi:light-dark(#1b3540,#d8ebf0);--anatomy-mid:light-dark(#6d8791,#7896a1);--anatomy-lo:light-dark(#9db2ba,#48646f);--anatomy-faint:light-dark(#c5d5db,#2c4651);--anatomy-lit:var(--red);--anatomy-halo:light-dark(#6d8791,#02090d);--anatomy-halo-opacity:.3;--anatomy-dot:var(--ink);--anatomy-weight:.8px}
+.top .iso{--fig:var(--paper);--anatomy-top:#cfe9f0;--anatomy-shade-0:#5fa0b3;--anatomy-shade-1:#76b0c1;--anatomy-shade-2:#93c3d1;--anatomy-shade-3:#b0d6e0;--anatomy-hi:#fff;--anatomy-mid:#d5eef4;--anatomy-lo:#2d7d97;--anatomy-faint:#6aa9bb;--anatomy-halo:#00222e;--water:#7fe0f5;--anatomy-dot:#053646}
+.glass{fill:var(--water);fill-opacity:.07;stroke:var(--anatomy-lo);stroke-width:.7}.wat-l{fill:var(--water);opacity:.24}.wat-r{fill:var(--water);opacity:.34}.wat-t{fill:var(--water);opacity:.3}.murk{--water:light-dark(#8a9a3c,#a9b659)}
+.gravel{--anatomy-top:light-dark(#e6d3ae,#8d7a55);--anatomy-shade-0:light-dark(#bfa676,#5a4c32);--anatomy-shade-1:light-dark(#cbb388,#66583b);--anatomy-shade-2:light-dark(#d5c098,#736445);--anatomy-shade-3:light-dark(#decba6,#7f6f4e);--anatomy-lo:light-dark(#a68c5b,#4a3e28);--anatomy-faint:light-dark(#b89d6a,#5a4c32)}.grit circle{fill:#7a6238!important;opacity:.7!important}
+.leaf{fill:var(--leaf);stroke:var(--leaf2);stroke-width:.8}.vein,.stem{fill:none;stroke:var(--leaf2);stroke-width:.9;stroke-linecap:round}.fine{fill:none;stroke:var(--leaf);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.bub{fill:light-dark(#fff,#cfeef7);stroke:var(--water);stroke-width:.8;animation:rise 1.8s ease-in-out infinite alternate}@keyframes rise{from{transform:translateY(3px)}to{transform:translateY(-4px)}}
+.foam{fill:light-dark(#fff,#dff4fa);stroke:var(--water);stroke-width:.9}.film circle{fill:var(--shrimp);opacity:.95!important}
+.fish{--b:light-dark(#dfe7ea,#c3d2d8);--f:light-dark(#9fb1b8,#8da2ab);--n:light-dark(#7e939c,#6d838d)}.f-body{fill:var(--b);stroke:var(--anatomy-hi);stroke-width:.8;stroke-linejoin:round}.f-fin{fill:var(--f);stroke:var(--anatomy-hi);stroke-width:.6;stroke-linejoin:round}.f-band{fill:var(--n)}.f-gill{fill:none;stroke:var(--anatomy-hi);stroke-width:.6;opacity:.6}.f-eye{fill:#10242d;stroke:#fff;stroke-width:.6}.f-bar{fill:none;stroke:#c4392b;stroke-width:2}
+.f-danio{--b:#cfdcc4;--f:#e5cf8a;--n:#23479c}.f-gourami{--b:#5cc4dc;--f:#d9573f;--n:transparent}.f-paradise{--b:#e08a3c;--f:#c23b2a;--n:#2b7fb0}.f-gold{--b:#f28c1e;--f:#f7b45a;--n:transparent}.f-neon{--b:#d9e3e6;--f:#d7332a;--n:#0aa5d6}.f-guppyF{--b:#cfd3bb;--f:#b9bd9f;--n:transparent}.f-guppyM{--b:#cbd6d2;--f:#e0672f;--n:#3a78c2}.hungry .fish{--b:var(--red);--f:var(--red);--n:var(--red)}.gravid{fill:#4a3a2c;opacity:.75}
+.swim{animation:swim 5s ease-in-out infinite alternate}@keyframes swim{from{transform:translate(calc(var(--d)*-4px),1px)}to{transform:translate(calc(var(--d)*5px),-2px)}}
+.egg{fill:#fff;stroke:#54707b;stroke-width:.8;animation:drop 4s cubic-bezier(.3,0,.6,1) infinite}.egg.risk{fill:#ff6b5e;stroke:#8c1610}.egg.still{animation:none}@keyframes drop{0%{transform:translateY(var(--from));opacity:0}12%{opacity:1}60%,100%{transform:none;opacity:1}}.eggs circle{fill:#d98a2b!important;opacity:1!important}
+.marble{fill:light-dark(#b9dbe4,#7fb3c4);stroke:var(--anatomy-hi);stroke-width:.7}.m1{fill:light-dark(#d8c9b0,#a89b83)}.m2{fill:light-dark(#9fc7b5,#74a18d)}.m3{fill:light-dark(#e3ecee,#b3c4ca)}.shine{fill:#fff;opacity:.85}
+.hose-e{fill:none;stroke:var(--anatomy-mid);stroke-width:4.4;stroke-linejoin:round;stroke-linecap:round}.hose-b{fill:none;stroke:var(--anatomy-top);stroke-width:2.8;stroke-linejoin:round;stroke-linecap:round}
+.clear .iso-fill,.clear .iso-shade,.clear .iso-top{opacity:.35}.ghost .iso-fill,.ghost .iso-shade,.ghost .iso-top{opacity:.2}.b-off,.spare{opacity:.4}.b-done{opacity:.75}
+.liq{--anatomy-top:color-mix(in srgb,var(--c1),#fff 30%);--anatomy-shade-3:color-mix(in srgb,var(--c1),#fff 12%);--anatomy-shade-2:var(--c1);--anatomy-shade-1:color-mix(in srgb,var(--c1),#000 8%);--anatomy-shade-0:color-mix(in srgb,var(--c1),#000 16%);--anatomy-lo:color-mix(in srgb,var(--c1),#000 35%);--anatomy-hi:color-mix(in srgb,var(--c1),#000 45%);--anatomy-faint:color-mix(in srgb,var(--c1),#000 20%)}
+.l-water{--c1:light-dark(#a9dbe8,#357f96)}.min circle{fill:light-dark(#0b3a4a,#fff);opacity:.75!important}.jet{stroke:var(--water);stroke-width:4;opacity:.75;stroke-linecap:round}
+.l-brine{--c1:light-dark(#c5e5ee,#3c7f94)}.l-shrimp{--c1:var(--shrimp)}.shr circle{fill:light-dark(#b5460a,#ffb37f);opacity:.95!important}.egg-s circle{fill:light-dark(#6b4a2a,#e6c39c)}
+.l-am{--c1:light-dark(#d5432f,#e0614f)}.l-ni{--c1:light-dark(#d9a200,#dbb032)}.l-na{--c1:light-dark(#2f86c4,#4d9fd8)}.l-dye{--c1:light-dark(#2f62b8,#4f83da)}.l-milt{--c1:light-dark(#e98f86,#d2766c)}
+.dyed{--water:color-mix(in srgb,#1b4fae calc(var(--c)*100%),light-dark(#1a9cc0,#3fb6d8))}.dyed .wat-l,.dyed .wat-r,.dyed .wat-t{opacity:calc(.18 + var(--c)*.35)}
+.ph-0{--c1:#d9b02a}.ph-1{--c1:#c9b83a}.ph-2{--c1:#a9b54a}.ph-3{--c1:#7fae5e}.ph-4{--c1:#4f9f86}.ph-5{--c1:#3a85a8}.ph-6{--c1:#2f63b0}
+.cubes,.r-from,.r-to{--anatomy-top:light-dark(#ffe9a8,#e2c25a);--anatomy-shade-3:light-dark(#f7dc8c,#cfae48);--anatomy-shade-2:light-dark(#efd07a,#bd9d3c);--anatomy-shade-1:light-dark(#e6c364,#a88a31);--anatomy-shade-0:light-dark(#d9b24c,#927727);--anatomy-hi:light-dark(#5d4708,#fff0c2);--anatomy-lo:light-dark(#a88426,#6d5718)}.c-from,.r-from{--anatomy-top:light-dark(#cfeef7,#7cc3d8);--anatomy-shade-3:light-dark(#b5e0ed,#68b0c6);--anatomy-shade-2:light-dark(#a0d3e3,#5a9fb5);--anatomy-shade-1:light-dark(#8bc5d8,#4b8da3);--anatomy-shade-0:light-dark(#76b6cb,#3d7b90);--anatomy-hi:light-dark(#0c4153,#e3f7fd);--anatomy-lo:light-dark(#4b90a7,#24596b)}
+.lid>.iso-solid:first-child .iso-fill,.lid>.iso-solid:first-child .iso-top{opacity:.22}.lid .iso-shade{opacity:.6}.marble{opacity:.8}
+.mt-bg{stroke:light-dark(#fff,#0a1a22);stroke-width:4;stroke-linecap:round}.mt{stroke:var(--red);stroke-width:3;stroke-linecap:round}.bulb{fill:var(--red)}.coil{fill:none;stroke:var(--red);stroke-width:1}
+.earth{--anatomy-top:light-dark(#b9d08a,#5d7a3c);--anatomy-shade-0:light-dark(#94704a,#4a3521);--anatomy-shade-1:light-dark(#9e7a53,#523b25);--anatomy-shade-2:light-dark(#a9855c,#5b432b);--anatomy-shade-3:light-dark(#b18d64,#634a31)}.pit{fill:light-dark(#8d6a45,#3a2918)}.pit2{fill:light-dark(#d9f0f6,#123543)}.cut{fill:light-dark(#e4f4f8,#113240)}.pebble{fill:light-dark(#7a5a38,#8b6d4b)}.mussel{fill:light-dark(#4f5b46,#8a967c);stroke:var(--anatomy-hi);stroke-width:.9}.nest{fill:light-dark(#d9c08e,#9b8455);stroke:light-dark(#8d7443,#d9c08e);stroke-width:.8}.ice-t{fill:light-dark(#fff,#cfe9f2);opacity:.85;stroke:var(--anatomy-mid)}.ice-s{fill:light-dark(#cfeaf3,#9fcbd9);stroke:var(--anatomy-mid);stroke-width:.6}
+.cards .scroll{margin-top:20px}.cards td,.cards th{padding-right:18px}.cards tbody th{font-weight:600}.cards .grp td{font:700 18px var(--h);padding-top:22px;border-color:var(--ink)}
+@media(max-width:600px){.cards table{font-size:14px;min-width:760px}.cards tbody th{position:sticky;left:0;background:var(--bg);width:34vw}.res{font-size:15px}}
+footer{padding-block:32px 56px;color:var(--soft);font-size:15px}
+</style>
+<main id="lesson"></main>
+<section class="cards" id="species"><div class="wrap" style="padding-block:56px 24px"><h2>Breeding conditions, fish by fish</h2><p style="margin-top:16px">From the book's breeding tables. Temperatures are in °C and hardness in °dH. A dash means its tables give no figure.</p><div class="scroll"><table id="spec"></table></div></div></section>
+<footer><div class="wrap"><p>For learning, with example values. Test your own water, follow the label on any medicine and ask a vet when fish are ill. The book is from 1986, and some fish have been given new scientific names since.</p></div></footer>
+<script type="module">
+/*CODE*/
+</script></body></html>
