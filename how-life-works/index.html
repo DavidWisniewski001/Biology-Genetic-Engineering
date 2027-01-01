@@ -1644,7 +1644,8 @@ const gauge = (cx, y, z0, r, P, opts) => {
 // A graduated ruler strip on the bench with minor and major ticks hanging from its edge.
 function rulerStrip(x0, x1, y, P, { step, every, fmtAt, size = 7.5, labelEvery }) {
   const pl = { x: Math.min(x0, x1) - 3, y, w: Math.abs(x1 - x0) + 6, d: 11, r: 1.5 };
-  const o = [S(slabOf(pl, 0, 3, P, 3, .5), { tone: "mid" })], mi = [], ma = [];
+  const o = [S(slabOf(pl, 0, 3, P, 3, .5), { tone: "mid" }),
+    Ln(lineOnTop([Math.min(x0, x1) - 3, y + .6], [Math.max(x0, x1) + 3, y + .6], 3, P), { tone: "lo" })], mi = [], ma = [];
   const n = Math.round(Math.abs(x1 - x0) / step);
   for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n), big = i % every === 0; (big ? ma : mi).push(lineOnTop([x, y + .6], [x, y + (big ? 8.4 : 5.4)], 3, P)); }
   o.push(Ln(mi.join(""), { tone: "lo" }), Ln(ma.join(""), { tone: "mid" }));
@@ -1658,6 +1659,7 @@ function sideScale(x, y, z0, z1, P, { n, every, fmtAt, size = 8, width = 7, foot
   if (foot && z0 > 2) o.push(S(box(x - 2, y - 1, 0, width + 4, 8, 6, P, 1.5, .5), { tone: "lo" }),
     S(box(x + width / 2 - 2, y + 1, 6, 4, 4, z0 - 6, P, .6), { tone: "lo", crease: "faint" }));
   o.push(S(box(x, y, z0, width, 6, z1 - z0, P, 1, .4), { tone: "mid" }));
+  o.push(Ln(segment([x, y + 6, z0], [x, y + 6, z1], P) + segment([x + width, y + 6, z0], [x + width, y + 6, z1], P), { tone: "lo" }));
   const mi = [], ma = [];
   for (let i = 0; i <= n; i++) { const z = lerp(z0, z1, i / n), big = i % every === 0; (big ? ma : mi).push(segment([x, y + 6, z], [x + (big ? width : width * .6), y + 6, z], P)); }
   o.push(Ln(mi.join(""), { tone: "lo" }), Ln(ma.join(""), { tone: "mid" }));
@@ -1717,6 +1719,7 @@ FIGS.coupling = () => {
   // A toothed rack: a tall bar with teeth cut down its +y face
   const rack = (x) => {
     const o = [S(box(x - 5, -8, 10, 10, 7, TOP - 4, P, .6, .4), { tone: "mid", crease: "lo" })];
+    o.push(Ln(segment([x - 5, -1, 10], [x - 5, -1, TOP + 6], P) + segment([x + 5, -1, 10], [x + 5, -1, TOP + 6], P), { tone: "lo" }));
     const t = []; for (let z = 18; z < TOP; z += 7) t.push(segment([x - 5, -1, z], [x + 5, -1, z], P));
     o.push(Ln(t.join(""), { tone: "lo" }));
     return o.join("");
@@ -1757,7 +1760,7 @@ FIGS.coupling = () => {
   const token = (v) => {
     const x = lerp(RX + 24, AX - 24, v.pass), z = Z0 + 78 + Math.sin(v.pass * Math.PI) * 9;
     return S(box(RX + 20, 24, Z0 + 70, AX - RX - 40, 10, 2.4, P, 1), { tone: "lo", crease: "faint" })
-      + Ln(lineOnTop([RX + 22, 29], [AX - 22, 29], Z0 + 72.4, P), { tone: "faint" })
+      + Ln(lineOnTop([RX + 20, 29], [AX - 20, 29], Z0 + 72.4, P), { tone: "faint" })
       + ball([x, 29, z + 4], 5.4, P, "c-token", "");
   };
   const MX = -120, MZ = 42;   // on the clear front-left of the bench, well off the mechanism
@@ -1810,6 +1813,10 @@ FIGS.spont = () => {
     for (let i = 0; i <= 24; i++) ring.push(ptOn(-SPAN + (SPAN * 2 * i) / 24, R0));
     for (let i = 24; i >= 0; i--) ring.push(ptOn(-SPAN + (SPAN * 2 * i) / 24, R1));
     o.push(S(prism("y", ring, 15, 25, P), { tone: "mid", crease: "lo" }));
+    const inner = [];
+    for (let i = -14; i <= 14; i++) { const q = ptOn(i * 3, R1); inner.push([q[0], 25, q[1]]); }
+    for (const d of [-SPAN, SPAN]) { const q = ptOn(d, R1); inner[d < 0 ? "unshift" : "push"]([q[0], 25, q[1]]); }
+    o.push(Ln(inner.slice(1).map((q, i) => segment(inner[i], q, P)).join(""), { tone: "lo" }));
     const mi = [], ma = [];
     for (let i = -14; i <= 14; i++) {
       const d = i * 3, big = i % 3 === 0;
@@ -1844,12 +1851,12 @@ FIGS.spont = () => {
   // the furnace under the right pan, with its own dial
   const furnace = (v) => {
     const o = [S(box(58, -46, 0, 76, 30, 18, P, 3, .8), { tone: "mid", inner: Ln(sideSeam({ x: 58, y: -46, w: 76, d: 30, r: 3 }, 12, P, 3), { tone: "faint" }) })];
-    const bars = []; for (let i = 0; i < 7; i++) bars.push(segment([64 + i * 10.6, -46, 4], [64 + i * 10.6, -46, 15], P));
+    const bars = []; for (let i = 0; i < 7; i++) bars.push(segment([64 + i * 10.6, -46, 0], [64 + i * 10.6, -46, 18], P));
     o.push(Ln(bars.join(""), { tone: v.heat > .9 ? "mid" : "lo" }));
     o.push(knob(74, -31, 18, 8.5, 10, P, true), knob(124, -31, 18, 6.5, 8, P));
     o.push(label(58, -66, 76, "furnace, K", P, 12, 7.5));
     // heat shimmer as a short row of dotted risers, drawn only when the furnace is hot
-    if (v.heat > .55) o.push(Ln(rep(5, (i) => segment([66 + i * 10, -31, 28], [66 + i * 10, -31, 28 + 12 * v.heat], P)), { tone: "faint", dotted: true, free: true }));
+    if (v.heat > .55) o.push(rep(5, (i) => fadeLineSvg([iso([66 + i * 10, -31, 28], P), iso([66 + i * 10, -31, 28 + 12 * v.heat], P)], { fade: [0, .8], tone: "faint" })));
     return o.join("");
   };
   return {
@@ -2032,7 +2039,7 @@ FIGS.calvin = () => {
   // the turntable with six cups on a bolt circle
   const table = (v) => {
     const o = [S(cylinder(CX, CY, CR, 12, 7, P, 64), { tone: "hi", crease: "lo" })];
-    o.push(Ln(radialTicks(CX, CY, CR - 3, 36, 6, 19, [3, 6], P).minor, { tone: "lo" }), Ln(radialTicks(CX, CY, CR - 3, 36, 6, 19, [3, 6], P).major, { tone: "mid" }));
+    o.push(Ln(radialTicks(CX, CY, CR, 36, 6, 19, [4, 8], P).minor, { tone: "lo" }), Ln(radialTicks(CX, CY, CR, 36, 6, 19, [4, 8], P).major, { tone: "mid" }));
     o.push(Ln(ring(CX, CY, CR - 12, 19, P, 48), { tone: "faint" }));
     for (let i = 0; i < 6; i++) {
       const a = (v.turn * 60 + i * 60) * Math.PI / 180, x = CX + Math.sin(a) * 38, y = CY + Math.cos(a) * 38;
@@ -2076,7 +2083,7 @@ FIGS.calvin = () => {
     [[-116, v.atp, bk.atp, "ATP"], [-86, v.nadph, bk.nadph, "NADPH"]].forEach(([x, val, ref, name]) => {
       o.push(S(box(x - 12, -22, 0, 24, 28, 12, P, 2, .6), { tone: "mid" }));
       o.push(column(x, -8, 10, 12, 96, clampN(val / 24, 0, 1), P));
-      o.push(Ln(segment([x - 11, 2, 12 + clampN(ref / 24, 0, 1) * 96], [x + 11, 2, 12 + clampN(ref / 24, 0, 1) * 96], P), { tone: "lo", dashed: true }));
+      o.push(Ln(segment([x - 10, -8, 12 + clampN(ref / 24, 0, 1) * 96], [x + 10, -8, 12 + clampN(ref / 24, 0, 1) * 96], P), { tone: "lo", dashed: true }));
       o.push(label(x - 24, 42, 48, name, P, 11, 7.2, "mid"));
     });
     o.push(sideScale(-70, -14, 12, 108, P, { n: 12, every: 3, fmtAt: (i) => String(i * 2), size: 7.4, width: 6 }));
@@ -2142,7 +2149,7 @@ FIGS.rubisco = () => {
     [[56, v.carb, bk.carb, "carbon fixed", "lit"], [102, v.oxy, bk.oxy, "carbon given back", "red"]].forEach(([x, val, ref, name, acc]) => {
       o.push(S(box(x - 17, -24, 0, 34, 40, 14, P, 2, .6), { tone: "mid" }));
       o.push(column(x, -8, 13, 14, 72, clampN(val, 0, 1), P, { accent: acc }));
-      o.push(Ln(segment([x - 14, 6, 14 + clampN(ref, 0, 1) * 72], [x + 14, 6, 14 + clampN(ref, 0, 1) * 72], P), { tone: "lo", dashed: true }));
+      o.push(Ln(segment([x - 13, -8, 14 + clampN(ref, 0, 1) * 72], [x + 13, -8, 14 + clampN(ref, 0, 1) * 72], P), { tone: "lo", dashed: true }));
       o.push(label(x === 56 ? -14 : 54, 62, x === 56 ? 64 : 84, name, P, 13, 7.2));
     });
     o.push(sideScale(76, -14, 14, 86, P, { n: 10, every: 5, fmtAt: (i) => (i ? String(i * 10) + "%" : "0"), size: 7.2, width: 6 }));
@@ -2177,7 +2184,7 @@ FIGS.budget = () => {
     XS.forEach((x, i) => {
       o.push(screwsAt([[x + 2, -34], [x + BW - 2, -34]], HZ[i] - 26, P));
       const rb = [];                                            // ribs on the step's near face, rim to rim
-      for (let k = 1; k < 5; k++) { const rx = x - 6 + (BW + 12) * k / 5; rb.push(segment([rx, 30, 6], [rx, 30, HZ[i] - 32], P)); }
+      for (let k = 1; k < 5; k++) { const rx = x - 6 + (BW + 12) * k / 5; rb.push(segment([rx, 30, 0], [rx, 30, HZ[i] - 26], P)); }
       o.push(Ln(rb.join(""), { tone: "faint" }), Ln(segment([x - 6, 30, 10], [x + BW + 6, 30, 10], P), { tone: "faint" }));
     });
     o.push(S(box(104, -40, 0, 56, 70, 20, P, 3, .8), { tone: "lo" }));
@@ -2195,7 +2202,6 @@ FIGS.budget = () => {
     // the gate itself, raised by how much this step takes out
     const g = clampN(take / 60, 0, 1) * 24;
     o.push(S(box(x + 8, 22, z + 7 + g, BW - 16, 4, 22, P, .8, .4), { tone: "hi", lit: true }));
-    o.push(Ln(segment([x + 8, 26, z + 13 + g], [x + BW - 8, 26, z + 13 + g], P) + segment([x + 8, 26, z + 24 + g], [x + BW - 8, 26, z + 24 + g], P), { tone: "faint" }));
     o.push(S(box(x + 6, 20, z + 29 + g, BW - 12, 8, 3, P, 1), { tone: "mid" }));
     o.push(S(cylinder(x + BW / 2, 24, 3, z + 29 + g, 12, P, 16), { tone: "mid", crease: "none" }), knob(x + BW / 2, 24, z + 41 + g, 6.5, 8, P));
     // what the gate spills, as a short curtain of dotted lines behind the basin
@@ -2207,7 +2213,7 @@ FIGS.budget = () => {
     const JH = 50, jz = (p) => 24 + clampN(p / 10, 0, 1) * JH;
     const o = [S(cylinder(132, -6, 22, 20, 4, P, 36), { tone: "lo" })];
     o.push(column(132, -6, 19, 24, JH, clampN(v.yieldPct / 10, 0, 1), P, { every: JH / 10 }));
-    o.push(Ln(segment([113, 12, jz(bk.yieldPct)], [151, 12, jz(bk.yieldPct)], P), { tone: "lo", dashed: true }));
+    o.push(Ln(segment([113, -6, jz(bk.yieldPct)], [151, -6, jz(bk.yieldPct)], P), { tone: "lo", dashed: true }));
     o.push(sideScale(153, -2, 24, 24 + JH, P, { n: 10, every: 5, fmtAt: (i) => String(i), size: 7.6, width: 6 }));
     o.push(label(98, 38, 76, "carbohydrate, %", P, 12, 7.2));
     return o.join("");
@@ -2275,7 +2281,7 @@ FIGS.recapture = () => {
     o.push(S(prism("y", [[lx, lz - 3], [rx, rz - 3], [rx, rz + 3], [lx, lz + 3]], -4, 4, P), { tone: "hi", crease: "lo" }));
     o.push(S(yCyl(PX, PZ + 5, 4.4, -6, 6, P, 22), { tone: "mid" }));
     // tick marks along the long arm: where the ratio is read
-    o.push(Ln(rep(7, (i) => { const [tx, tz] = ax(1, L * (i + 1) / 7); return segment([tx, 5, tz], [tx, 5, tz + 5], P); }), { tone: "lo" }));
+    o.push(Ln(rep(7, (i) => { const [tx, tz] = ax(1, L * (i + 1) / 7); return segment([tx, 4, tz - 3], [tx, 4, tz + 3], P); }), { tone: "lo" }));
     // hangers and their weights
     o.push(Ln(segment([lx, 0, lz], [lx, 0, lz - 11], P), { tone: "lo" }), Ln(segment([rx, 0, rz], [rx, 0, rz - 11], P), { tone: "lo" }));
     o.push(S(cylinder(lx, 0, 6.4, lz - 17, 6, P, 22), { tone: "mid" }), S(cylinder(rx, 0, 6.4, rz - 17, 6, P, 22), { tone: "mid" }));
@@ -2286,7 +2292,7 @@ FIGS.recapture = () => {
   const col = (v, bk) => {
     const o = [S(cylinder(120, -4, 20, 14, 5, P, 34), { tone: "lo" })];
     o.push(column(120, -4, 17, 19, 118, clampN(v.N / 1200, 0, 1), P));
-    o.push(Ln(segment([103, 13, 19 + clampN(bk.N / 1200, 0, 1) * 118], [137, 13, 19 + clampN(bk.N / 1200, 0, 1) * 118], P), { tone: "lo", dashed: true }));
+    o.push(Ln(segment([103, -4, 19 + clampN(bk.N / 1200, 0, 1) * 118], [137, -4, 19 + clampN(bk.N / 1200, 0, 1) * 118], P), { tone: "lo", dashed: true }));
     o.push(sideScale(139, 0, 19, 137, P, { n: 12, every: 3, fmtAt: (i) => String(i * 100), size: 7.4, width: 6 }));
     o.push(label(94, 38, 56, "N, butterflies", P, 12, 7));
     return o.join("");
@@ -2392,7 +2398,9 @@ FIGS.lifetable = () => {
     const spout = clampN(perDay / 18, 0.06, 1) * 20;
     o.push(S(prism("x", [[-30, z + 10], [-30 - spout, z + 10], [-30 - spout, z + 16], [-30, z + 16]], x + 14, x + HW - 14, P), { tone: "mid", crease: "lo" }));
     o.push(S(box(x + 12, -34 - spout, z + 8, HW - 24, 5, 10, P, 1), { tone: "lo" }));
-    o.push(Ln(rep(4, (j) => segment([x + 17 + j * 8, -34 - spout, z + 8], [x + 17 + j * 8, -40 - spout, 0], P)), { tone: "faint", dotted: true }));
+    const tz = Math.max(0, z - 34), tpl = { x: x + 8, y: -48 - spout, w: HW - 16, d: 20, r: 2 };
+    o.push(S(box(tpl.x, tpl.y, 0, tpl.w, tpl.d, tz + 5, P, 2, .5), { tone: "lo" }), Ln(planOutline(insetPlan(tpl, 3), tz + 5, P, 3), { tone: "faint" }));
+    o.push(rep(4, (j) => fadeLineSvg([iso([x + 17 + j * 8, -34 - spout, z + 8], P), iso([x + 17 + j * 8, -42 - spout, tz + 5], P)], { fade: [0, .7], tone: "faint" })));
     return o.join("");
   };
   // the chutes from one hopper to the next
@@ -2401,7 +2409,7 @@ FIGS.lifetable = () => {
   const out = (v, bk) => {
     const o = [S(cylinder(151, -4, 17, 16, 4, P, 32), { tone: "lo" })];
     o.push(column(151, -4, 14, 20, 64, clampN(v.adults / 250, 0, 1) * 3.4, P));
-    o.push(Ln(segment([137, 10, 20 + clampN(bk.adults / 250, 0, 1) * 3.4 * 64], [165, 10, 20 + clampN(bk.adults / 250, 0, 1) * 3.4 * 64], P), { tone: "lo", dashed: true }));
+    o.push(Ln(segment([137, -4, 20 + clampN(bk.adults / 250, 0, 1) * 3.4 * 64], [165, -4, 20 + clampN(bk.adults / 250, 0, 1) * 3.4 * 64], P), { tone: "lo", dashed: true }));
     o.push(label(128, -56, 48, "adults", P, 12, 7.6));
     return o.join("");
   };
