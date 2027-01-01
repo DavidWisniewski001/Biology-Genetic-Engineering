@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Molecular markers from sequence</title>
+<meta name="claude:search" content="Interactive lesson on finding and using DNA markers by sequencing, built from R. J. Henry (ed.), Molecular Markers in Plants (Wiley-Blackwell, 2013). Eight problems with isometric machines you can drive: pooled amplicon coverage and Equation 3.1, end bias, choosing a sequencing platform, transcriptome SNP discovery and homopolymers, hemi-SNPs in allotetraploid oilseed rape, GoldenGate plex yield, genotyping by sequencing and recombination bin maps, association mapping and genomic selection, plus heterosis and barcode clustering sums.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..115,400..700&display=swap">
+<style>
+/*ISO*/
+:root{color-scheme:light dark;--bg:light-dark(#fdfdfc,#0b1018);--ink:light-dark(#141a22,#e8edf4);--soft:light-dark(#53606f,#9fb0c4);--tint:light-dark(#eceff3,#17202c);--rule:light-dark(#ccd3dc,#2a3645);--hot:light-dark(#9a4a06,#ffb470);--field:light-dark(#141d2b,#0e1621);--on:#eef3f9;--on2:#a9bacd;--band:#ffb470}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;accent-color:var(--hot)}
+h1,h2,h3,h4{font-stretch:88%;font-weight:650;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,3.2vw,46px)}h2{font-size:clamp(26px,3vw,36px)}h3{font-size:21px}h4{font-size:15px;color:var(--soft)}
+p{margin:0;max-width:68ch}
+.wrap{max-width:1280px;margin:auto;padding-inline:clamp(16px,3vw,32px)}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.on :focus-visible,.on:focus-visible{outline-color:var(--band)}
+[hidden]{display:none!important}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button{min-height:44px;padding:9px 14px;border:0;border-radius:4px;background:var(--tint);text-align:start;max-width:100%}
+.btns button:not([aria-pressed=true],.ok,.no):hover{background:var(--rule)}
+.btns [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btns .ok{background:#1d6b4a;color:#fff}.btns .no{background:transparent;box-shadow:inset 0 0 0 2px var(--hot);color:var(--hot)}
+.btns button[disabled]{cursor:default;opacity:.8}
+.stack{flex-direction:column;align-items:stretch}
+label,.lab{display:block;font-weight:600;font-size:15px}
+input[type=range]{width:100%;height:32px;margin:0}
+input[type=checkbox]{width:28px;height:28px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.row output{font-variant-numeric:tabular-nums;font-weight:650}
+.src{font-size:14px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.nav{display:flex;gap:4px;overflow-x:auto;padding:6px clamp(8px,2vw,32px);background:light-dark(#101826,#0a111a);scrollbar-width:thin;position:sticky;top:0;z-index:5}
+.nav a{flex:none;color:var(--on);text-decoration:none;padding:10px 12px;border-radius:4px;font-weight:600;font-size:15px}
+.nav a:hover{background:light-dark(#1d2a3d,#16202e)}
+.masthead{background:var(--field);color:var(--on);padding:clamp(28px,4vw,52px) 0 clamp(22px,3vw,34px)}
+.masthead p{color:var(--on2);max-width:62ch;margin-top:10px}
+.only{margin-top:16px;display:inline-block;padding:8px 12px;border-radius:4px;background:light-dark(#2a1c0c,#241809);color:var(--band);font-size:15px;font-weight:600}
+.work{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:stretch;border-top:1px solid var(--rule)}
+.on{background:var(--field);color:var(--on)}
+.rig{padding:28px clamp(16px,2.6vw,40px) 22px;display:flex;flex-direction:column;gap:10px}
+.rig>.hold>p{color:var(--on2);max-width:60ch}
+.hold{display:flex;flex-direction:column;gap:10px;position:sticky;top:60px}
+.iso{--anatomy-paper:var(--field);--anatomy-face:light-dark(#1e2b3d,#182334);--anatomy-top:light-dark(#202e41,#1a2637);--anatomy-shade-0:light-dark(#0f1824,#0a111a);--anatomy-shade-1:light-dark(#131d2b,#0d1521);--anatomy-shade-2:light-dark(#172232,#101a28);--anatomy-shade-3:light-dark(#1b2839);--anatomy-lit-top:#3c5676;--anatomy-lit-shade:#27405c;--anatomy-hi:#d6e2f0;--anatomy-mid:#8099b5;--anatomy-lo:#546c89;--anatomy-faint:#35485f;--anatomy-lit:#fff;--anatomy-halo:#050a10;--anatomy-halo-opacity:.6;--anatomy-dot:#e8edf4;--anatomy-weight:.8px;--anatomy-mono:Archivo,Arial,sans-serif}
+.iso svg{font-weight:500}
+.ndl{stroke-width:1.6px}
+[data-vial] .iso-top{fill:var(--anatomy-shade-0)}
+[data-vial].on .iso-top{fill:var(--band)}
+[data-vial].on .iso-edge{stroke:var(--band)}
+[data-drawer]{transition:transform .35s var(--anatomy-ease,ease)}
+[data-gear].on .iso-top{fill:var(--band)}
+[data-gear].on .iso-edge{stroke:var(--band)}
+[data-st=comb].warn .iso-edge{stroke:var(--band)}
+[data-p=wells] .full{fill:var(--band);fill-opacity:.55;stroke:var(--band);stroke-width:.5}
+.read{display:flex;flex-wrap:wrap;gap:6px 22px;font-variant-numeric:tabular-nums;border-top:1px solid #2b3c52;padding-top:10px}
+.read b{font-weight:650}.read i{font-style:normal;color:var(--on2)}
+.take{border-top:1px solid #2b3c52;padding-top:10px;color:var(--on2);font-size:15px}
+.panel{padding:28px clamp(16px,2.4vw,36px);display:flex;flex-direction:column;gap:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{min-width:44px;min-height:44px;border:0;border-radius:4px;background:var(--tint);font-weight:650;padding:0 14px}
+.tabs [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.q{font-weight:650}
+.fb{padding:11px 13px;background:var(--tint);border-radius:4px}.fb:empty{display:none}
+.later{color:var(--soft);font-size:15px}
+.ctl{display:grid;gap:15px;padding:14px;background:var(--tint);border-radius:4px}
+.ctl .c{display:grid;gap:5px}
+.picks{margin-top:2px}
+.picks button{font-size:15px;min-height:40px;padding:6px 11px;background:var(--bg)}
+.th{border-top:1px solid var(--rule);padding-top:12px;display:grid;gap:8px}
+.eq{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:18px;background:var(--tint);padding:10px 12px;border-radius:4px}
+.terms{margin:0;font-size:15px}
+.terms dt{font-weight:650;font-variant-numeric:tabular-nums}
+.terms dd{margin:0 0 7px;color:var(--soft)}
+.wk{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.sec{padding-block:clamp(40px,5vw,68px);border-top:1px solid var(--rule)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(22px,4vw,52px);margin-top:20px;align-items:start}
+.two>*{display:flex;flex-direction:column;gap:14px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.plot svg{width:100%;max-width:460px;height:auto;display:block;font:13px Archivo,Arial,sans-serif;margin-top:6px}
+.plot text{fill:var(--ink)}.plot .m{fill:var(--soft);font-size:12px}
+.plot .ax{stroke:var(--rule)}
+.plot .b{fill:var(--soft)}.plot .b.f{fill:var(--hot)}.plot .b.m{fill:var(--rule)}
+.plot .band{fill:var(--hot);opacity:.12}
+.plot .t{fill:var(--rule)}.plot .t.a{fill:var(--soft)}.plot .t.v{fill:var(--hot)}
+#chapter-list{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px}
+#chapter-list a{display:flex;gap:10px;align-items:baseline;text-decoration:none;color:inherit;background:var(--tint);border-radius:4px;padding:11px 13px;min-height:44px}
+#chapter-list a:hover{background:var(--rule)}
+#chapter-list b{color:var(--hot);font-variant-numeric:tabular-nums}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:clamp(18px,3vw,36px);margin-top:18px}
+.cols ul{margin:8px 0 0;padding-left:20px;display:grid;gap:7px;font-size:15px;color:var(--soft)}
+.cols li{max-width:58ch}
+.diffs{margin-top:18px;padding:14px 16px;border-radius:4px;background:light-dark(#fdf3e8,#241809);border-left:3px solid var(--hot)}
+.diffs ul{margin:8px 0 0;padding-left:20px;display:grid;gap:7px;font-size:15px}
+footer{background:var(--field);color:var(--on2);padding:26px 0 36px;font-size:15px}
+footer p{max-width:72ch}
+@media(max-width:1000px){.work{grid-template-columns:minmax(0,1fr)}.hold{position:static}.panel{border-top:1px solid var(--rule)}}
+@media(max-width:600px){.rig{padding-block:20px 14px;overflow:hidden}.iso svg{width:112%;margin-inline:-6%}}
+</style>
+<nav class="nav" aria-label="Sections">/*NAV*/</nav>
+<main>/*SECTIONS*/</main>
+<script>/*KIT*/</script>
+<script>/*MODEL*/</script>
+<script>/*CONST*/</script>
+<script>/*TEXT*/</script>
+<script>/*LIVE*/</script>
+<!--
+The isometric figures are drawn with the Anatomy kit.
+MIT License. Copyright (c) 2025 Anthropic. See vendor/anatomy/LICENSE in the lesson source.
+-->
+</body></html>
