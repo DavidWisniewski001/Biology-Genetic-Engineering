@@ -1,0 +1,2551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Techniques in genetic engineering: eight benches</title>
+<meta name="description" content="An interactive lesson built from the worked problems in Isil Aksan Kurnaz, Techniques in Genetic Engineering. Eight benches you operate. For learning only; not a laboratory protocol.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+:root{
+  --ink:#17160f; --paper:#faf8f3; --panel:#fffdf8; --rule:#ddd6c7; --accent-rule:#bcd2d8; --rule-soft:#ece6d9;
+  --muted:#6d6758; --accent:#1d4e5f; --accent-soft:#e3eef1;
+  --up:#a1431f; --down:#2f6b53; --flat:#8c8678;
+  --warn-bg:#fcf2e4; --warn-rule:#c08a45;
+  --note-bg:#eef2ec; --note-rule:#89a08a;
+  --gel:#2a2822; --band:#efe9dc;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --serif: Spectral, Georgia, "Times New Roman", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--serif); font-size:18px; line-height:1.55;
+}
+.wrap{max-width:52rem; margin:0 auto; padding:0 1.15rem 5rem}
+a{color:var(--accent)}
+h1,h2,h3,h4{font-weight:600; line-height:1.2; margin:0}
+h1{font-size:2.05rem; letter-spacing:-.01em}
+h2{font-size:1.5rem; margin-top:0}
+h3{font-size:1.12rem}
+h4{font-size:.98rem; font-family:var(--sans); color:var(--muted); font-weight:600}
+p{margin:.75em 0}
+code,.seq{font-family:var(--mono)}
+
+/* ---------- masthead ---------- */
+header.top{border-bottom:1px solid var(--rule); padding:2.6rem 0 1.5rem; margin-bottom:1.6rem}
+.standfirst{font-size:1.1rem; color:#3a372c; max-width:40rem}
+.source{font-size:.9rem; color:var(--muted); margin-top:1rem}
+
+/* ---------- banners ---------- */
+.banner{border-left:3px solid var(--warn-rule); background:var(--warn-bg); padding:.8rem 1rem; margin:1.4rem 0; font-size:.95rem}
+.banner.note{border-left-color:var(--note-rule); background:var(--note-bg)}
+.banner p{margin:.4em 0}
+.banner h4{margin-bottom:.3rem}
+
+/* ---------- contents ---------- */
+nav.toc{border:1px solid var(--rule); background:var(--panel); padding:1rem 1.1rem; margin:1.6rem 0 2.4rem}
+nav.toc ol{margin:.6rem 0 0; padding-left:1.4rem}
+nav.toc li{margin:.42rem 0; font-size:.96rem}
+nav.toc .ref{color:var(--muted); font-size:.85rem; display:block; font-family:var(--sans)}
+.progress{font-family:var(--sans); font-size:.8rem; color:var(--muted); margin-top:.9rem; border-top:1px solid var(--rule-soft); padding-top:.7rem}
+.tick{color:var(--down); font-weight:700}
+
+/* ---------- problem shell ---------- */
+section.problem{border-top:1px solid var(--rule); padding-top:2.2rem; margin-top:3rem}
+.pnum{font-family:var(--sans); font-size:.82rem; color:var(--accent); margin-bottom:.45rem}
+.cite{font-family:var(--sans); font-size:.82rem; color:var(--muted); margin:.3rem 0 1.1rem}
+.cite .added{color:var(--up); font-weight:600}
+.hint{font-size:.85rem; color:var(--muted)}
+.check .q.strong{font-weight:600; margin:.1rem 0 .6rem}
+.step{margin:1.7rem 0}
+.step > h4{margin-bottom:.5rem}
+
+/* ---------- predict ---------- */
+.predict{border:1px solid var(--rule); background:var(--panel); padding:.9rem 1rem}
+.predict .q{font-weight:600; margin:.1rem 0 .6rem}
+.opts{display:flex; flex-direction:column; gap:.4rem}
+.opt{display:flex; gap:.6rem; align-items:flex-start; font-size:.96rem; cursor:pointer; padding:.35rem .5rem; border:1px solid transparent; border-radius:2px}
+.opt:hover{background:var(--accent-soft)}
+.opt input{margin-top:.35rem; flex:none; accent-color:var(--accent)}
+.opt.chosen{border-color:var(--accent); background:var(--accent-soft)}
+.verdict{margin-top:.7rem; padding-top:.6rem; border-top:1px solid var(--rule-soft); font-size:.95rem}
+.verdict.right{color:var(--down)} .verdict.wrong{color:var(--up)}
+
+/* ---------- bench ---------- */
+.bench{border:1px solid var(--rule); background:var(--panel)}
+.bench figure{margin:0; padding:1rem 1rem .4rem; overflow-x:auto}
+.bench svg{display:block; width:100%; height:auto; max-width:100%}
+figcaption{font-size:.84rem; color:var(--muted); padding:.1rem 1rem 1rem; font-family:var(--sans); line-height:1.45}
+.controls{border-top:1px solid var(--rule); padding:.9rem 1rem; display:grid; gap:.85rem; grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))}
+.ctrl label{display:block; font-family:var(--sans); font-size:.8rem; color:var(--muted); margin-bottom:.22rem}
+.ctrl .sym{font-family:var(--mono); color:var(--ink); font-weight:600}
+.ctrl .val{float:right; font-family:var(--mono); font-size:.86rem; color:var(--ink)}
+.ctrl input[type=range]{width:100%; accent-color:var(--accent); margin:0; min-height:1.6rem}
+.ctrl select, .ctrl input[type=number]{width:100%; font:inherit; font-size:.92rem; padding:.3rem .4rem; border:1px solid var(--rule); background:#fff; color:var(--ink); border-radius:2px}
+.switches{display:flex; flex-wrap:wrap; gap:.5rem}
+.sw{display:inline-flex; align-items:center; gap:.55rem; font-family:var(--sans); font-size:.86rem; border:1px solid var(--rule); background:#fff; padding:.35rem .6rem; cursor:pointer; border-radius:2px}
+.sw input{accent-color:var(--accent); margin:0}
+.sw.on{border-color:var(--accent); background:var(--accent-soft)}
+.benchfoot{border-top:1px solid var(--rule); padding:.8rem 1rem; display:flex; flex-wrap:wrap; gap:.6rem; align-items:center}
+button{font:inherit; font-family:var(--sans); font-size:.86rem; padding:.42rem .8rem; border:1px solid var(--accent); background:#fff; color:var(--accent); cursor:pointer; border-radius:2px}
+button:hover{background:var(--accent-soft)}
+button.primary{background:var(--accent); color:#fff}
+button.primary:hover{background:#163d4a}
+button:focus-visible, .sw:focus-within, input:focus-visible, select:focus-visible, .opt:focus-within{outline:2px solid var(--accent); outline-offset:2px}
+
+/* ---------- readouts ---------- */
+.readout{border-top:1px solid var(--rule); padding:.85rem 1rem; display:grid; gap:.55rem .9rem; grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))}
+.r{border-left:2px solid var(--rule-soft); padding-left:.6rem}
+.r .k{font-family:var(--sans); font-size:.74rem; letter-spacing:.04em; color:var(--muted); display:block}
+.r .v{font-family:var(--mono); font-size:1.02rem}
+.r .u{font-size:.78rem; color:var(--muted)}
+.r.changed{border-left-color:var(--accent)}
+.arrow{font-size:.8rem; margin-left:.25rem}
+.arrow.up{color:var(--up)} .arrow.down{color:var(--down)} .arrow.flat{color:var(--flat)}
+.effect{border-top:1px solid var(--rule); padding:.7rem 1rem; font-size:.93rem; min-height:1.2rem}
+.effect .lead{font-family:var(--sans); font-size:.8rem; color:var(--muted); margin-right:.4rem}
+.compare{border-top:1px solid var(--rule); padding:.7rem 1rem; font-size:.9rem; font-family:var(--sans); color:var(--muted)}
+.compare b{color:var(--ink); font-weight:600}
+.compare.match{color:var(--down)}
+
+/* ---------- worked arithmetic ---------- */
+.work{border:1px solid var(--rule-soft); background:#fdfcf8; padding:.85rem 1rem; font-size:.95rem}
+.work ol{margin:.3rem 0; padding-left:1.3rem}
+.work li{margin:.5rem 0}
+.work .eq{font-family:var(--mono); font-size:.92rem; display:block; margin:.25rem 0 0; color:#2e2b22; overflow-x:auto}
+.work .res{font-weight:600}
+.sym-table{width:100%; border-collapse:collapse; font-size:.92rem; margin:.6rem 0}
+.sym-table th,.sym-table td{text-align:left; padding:.32rem .5rem; border-bottom:1px solid var(--rule-soft); vertical-align:top}
+.sym-table th{font-family:var(--sans); font-size:.82rem; color:var(--muted); font-weight:600}
+.sym-table td:first-child{font-family:var(--mono); white-space:nowrap}
+
+/* ---------- check ---------- */
+.check{border:1px solid var(--rule); background:var(--panel); padding:.9rem 1rem}
+.feedback{margin-top:.7rem; padding-top:.6rem; border-top:1px solid var(--rule-soft); font-size:.95rem}
+.feedback.right{color:var(--down)} .feedback.wrong{color:var(--up)}
+.recap{border:1px solid var(--accent-rule); background:var(--accent-soft); padding:.8rem 1rem; margin-top:1.6rem; font-size:.95rem}
+.recap .next{display:block; margin-top:.5rem; font-family:var(--sans); font-size:.85rem; color:var(--muted)}
+
+/* ---------- svg text ---------- */
+svg text{font-family:var(--sans); fill:var(--ink)}
+.svg-lab{font-size:11px; fill:var(--muted)}
+.svg-val{font-size:12px; font-family:var(--mono); fill:var(--ink)}
+.svg-base{font-size:13px; font-family:var(--mono)}
+.svg-title{font-size:12px; font-weight:600}
+@media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important} }
+
+/* ---------- misc ---------- */
+.seqblock{font-family:var(--mono); font-size:.84rem; line-height:1.7; white-space:pre; overflow-x:auto; padding:.6rem .2rem}
+.pill{display:inline-block; font-family:var(--sans); font-size:.76rem; border:1px solid var(--rule); padding:.05rem .4rem; color:var(--muted); border-radius:2px; vertical-align:.1em}
+.pill.added{border-color:var(--up); color:var(--up)}
+footer.end{border-top:1px solid var(--rule); margin-top:3.5rem; padding-top:1.6rem; font-size:.9rem; color:var(--muted)}
+footer.end h3{color:var(--ink); margin-bottom:.4rem}
+.skip{position:absolute; left:-999px}
+.skip:focus{left:.5rem; top:.5rem; background:#fff; padding:.5rem; z-index:10; border:1px solid var(--accent)}
+@media (max-width:40rem){
+  body{font-size:17px}
+  h1{font-size:1.65rem}
+  .controls{grid-template-columns:1fr}
+  .readout{grid-template-columns:repeat(auto-fit,minmax(8rem,1fr))}
+  .bench figure{padding:.7rem .6rem .3rem}
+  /* shrinking these to phone width would make the labels unreadable, so they
+     keep a minimum width and the figure scrolls sideways instead */
+  .bench figure svg{min-width:30rem}
+  .bench figure.wide svg{min-width:38rem}
+  .wrap{padding:0 .85rem 4rem}
+  .benchfoot,.controls,.readout,.effect,.compare{padding-left:.7rem; padding-right:.7rem}
+  figcaption{padding-left:.7rem; padding-right:.7rem}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#p1">Skip to the first bench</a>
+<div class="wrap">
+<header class="top">
+  <h1 id="s-title">Techniques in genetic engineering, in eight benches</h1>
+  <p class="standfirst" id="s-stand">Each bench is a problem from the book, set up with the book's own numbers. Predict what a change will do, move the control, then read the law that explains what you saw.</p>
+  <p class="source" id="s-source"></p>
+</header>
+
+<div class="banner" role="note">
+  <h4 id="s-safety-h">Read this first</h4>
+  <div id="s-safety-b"></div>
+</div>
+
+<nav class="toc" aria-labelledby="toc-h">
+  <h4 id="toc-h">What is on the benches</h4>
+  <ol id="toc-list"></ol>
+  <p class="progress" id="progress"></p>
+</nav>
+
+<main id="lesson"></main>
+
+<footer class="end" id="footer"></footer>
+</div>
+<noscript><p style="padding:1rem;border:1px solid #c08a45;background:#fcf2e4">This lesson is built out of working instruments, so it needs JavaScript switched on.</p></noscript>
+<script>
+/* ===== MODEL START ===== */
+/* Pure functions. No DOM. Shared by the page and by test.js. */
+var GE = (function () {
+  'use strict';
+
+  /* ---------- 1. Restriction digestion ---------- */
+
+  var IUPAC = { A:'A', C:'C', G:'G', T:'T', N:'ACGT', R:'AG', Y:'CT' };
+
+  var ENZYMES = {
+    EcoRI:    { site: 'GAATTC',     cutTop: 1, star: 'NAATTN', starCutTop: 1 },
+    XmnI:     { site: 'GAANNNNTTC', cutTop: 5, star: null },
+    Tsp509I:  { site: 'AATT',       cutTop: 0, star: null },
+    AseI:     { site: 'ATTAAT',     cutTop: 2, star: null }
+  };
+
+  function matchesAt(seq, pat, i) {
+    if (i + pat.length > seq.length) return false;
+    for (var k = 0; k < pat.length; k++) {
+      var allowed = IUPAC[pat[k]];
+      if (!allowed || allowed.indexOf(seq[i + k]) < 0) return false;
+    }
+    return true;
+  }
+
+  function findSites(seq, pat) {
+    var out = [];
+    for (var i = 0; i + pat.length <= seq.length; i++) {
+      if (matchesAt(seq, pat, i)) out.push(i);
+    }
+    return out;
+  }
+
+  /* Returns {cuts:[0-based index of the phosphodiester bond cut, counted as
+     "cut before this index"], sites:[...], fragments:[strings]} */
+  function digest(seq, enzymeName, starActivity) {
+    var e = ENZYMES[enzymeName];
+    if (!e) throw new Error('unknown enzyme ' + enzymeName);
+    var pat = (starActivity && e.star) ? e.star : e.site;
+    var cutOff = (starActivity && e.star) ? e.starCutTop : e.cutTop;
+    var sites = findSites(seq, pat);
+    var cuts = [];
+    sites.forEach(function (s) {
+      var c = s + cutOff;
+      if (c > 0 && c < seq.length && cuts.indexOf(c) < 0) cuts.push(c);
+    });
+    cuts.sort(function (a, b) { return a - b; });
+    var frags = [], prev = 0;
+    cuts.forEach(function (c) { frags.push(seq.slice(prev, c)); prev = c; });
+    frags.push(seq.slice(prev));
+    return { pattern: pat, sites: sites, cuts: cuts, fragments: frags };
+  }
+
+  var Q1_START = 'ATGCTAGCAGAATTCTAGCTACGAT';   /* Ch.2 Q1, p.55 */
+
+  /* fillIn: Klenow fills the 5'-AATT overhangs -> blunt.
+     ligate: the two blunt ends are joined again. */
+  function buildQ1Sequence(opts) {
+    var cut = opts.cut, fillIn = opts.fillIn, ligate = opts.ligate;
+    if (!cut) return { seq: Q1_START, note: 'uncut', pieces: [Q1_START] };
+    var d = digest(Q1_START, 'EcoRI', false);
+    var left = d.fragments[0];          /* ...GCAG      (5'-AATT overhang on the other strand) */
+    var right = d.fragments[1];         /* AATTC...     */
+    if (!fillIn) {
+      /* sticky ends re-anneal: the original site comes back */
+      return ligate
+        ? { seq: Q1_START, note: 'resealed', pieces: [Q1_START] }
+        : { seq: null, note: 'cut', pieces: [left, right] };
+    }
+    var leftBlunt = left + 'AATT';      /* overhang filled in on the top strand */
+    var rightBlunt = right;             /* top strand already carries AATTC... */
+    if (!ligate) return { seq: null, note: 'blunt', pieces: [leftBlunt, rightBlunt] };
+    return { seq: leftBlunt + rightBlunt, note: 'religated', pieces: [leftBlunt + rightBlunt] };
+  }
+
+  /* ---------- 2. Restriction map (Ch.2 Q2, pp.55-56) ---------- */
+
+  var Q2_TOTAL = 1000;
+
+  function mapLanes(hindIII, smaI, total) {
+    total = total || Q2_TOTAL;
+    function frags(cuts) {
+      var cs = cuts.filter(function (c) { return c > 0 && c < total; })
+                   .sort(function (a, b) { return a - b; });
+      var out = [], prev = 0;
+      cs.forEach(function (c) { if (c !== prev) { out.push(c - prev); prev = c; } });
+      out.push(total - prev);
+      return out.filter(function (f) { return f > 0; }).sort(function (a, b) { return b - a; });
+    }
+    return {
+      uncut:    [total],
+      hindIII:  frags([hindIII]),
+      smaI:     frags([smaI]),
+      both:     frags([hindIII, smaI])
+    };
+  }
+
+  function sameBands(a, b, tol) {
+    tol = tol || 0;
+    if (a.length !== b.length) return false;
+    var x = a.slice().sort(function (p, q) { return p - q; });
+    var y = b.slice().sort(function (p, q) { return p - q; });
+    for (var i = 0; i < x.length; i++) if (Math.abs(x[i] - y[i]) > tol) return false;
+    return true;
+  }
+
+  /* The gel in the book, read off the figure on p.56 */
+  var Q2_TARGET = {
+    uncut: [1000], hindIII: [700, 300], smaI: [800, 200], both: [500, 300, 200]
+  };
+
+  function matchesBookGel(hindIII, smaI) {
+    var L = mapLanes(hindIII, smaI);
+    return sameBands(L.hindIII, Q2_TARGET.hindIII) &&
+           sameBands(L.smaI, Q2_TARGET.smaI) &&
+           sameBands(L.both, Q2_TARGET.both);
+  }
+
+  /* ---------- 3. Ligation: mass vs molecules (Ch.2 Q12, pp.59-60) ---------- */
+
+  var DA_PER_BP = 660;            /* 1 kb ds DNA = 6.6 x 10^5 Da  (App. C.4.3, p.285) */
+  var UG_PER_PMOL_PER_KB = 0.66;  /* 1 pmol of 1 kb DNA = 0.66 ug (App. C.4.3, p.285) */
+
+  function pmolFromMass(massUg, lengthBp) {
+    if (lengthBp <= 0) return 0;
+    return massUg / (UG_PER_PMOL_PER_KB * lengthBp / 1000);
+  }
+
+  function ligation(vectorBp, insertBp, vectorUg, ratio) {
+    var insertUg = vectorUg * ratio * (insertBp / vectorBp);
+    var vPmol = pmolFromMass(vectorUg, vectorBp);
+    var iPmol = pmolFromMass(insertUg, insertBp);
+    var equalMassRatio = vectorBp / insertBp;   /* molecules of insert per vector at equal weights */
+    return {
+      insertUg: insertUg,
+      vectorPmol: vPmol,
+      insertPmol: iPmol,
+      actualRatio: vPmol > 0 ? iPmol / vPmol : 0,
+      equalMassRatio: equalMassRatio,
+      vectorMolecules: vPmol * 6.02214076e11,   /* pmol -> molecules */
+      insertMolecules: iPmol * 6.02214076e11,
+      vectorMW: vectorBp * DA_PER_BP,
+      insertMW: insertBp * DA_PER_BP,
+      inBookRange: ratio >= 3 && ratio <= 5     /* "1 vector to 3 or 5 inserts", p.45 */
+    };
+  }
+
+  /* ---------- 4. Specific primers (Ch.3 Q3a, p.78; App. A.3, p.261) ---------- */
+
+  var WSE = (
+    'cacttgttcaatgatgtacccccagtgtcaggcgctttgcaaacacacgatacatacggg' +
+    'ttgatgtttggtcaagagaggaattaagaccaggcagacagcaggctgggatcagagaga' +
+    'ccccatttctgtctgaaatgtctgcagagaacctggtgcctgcctcagccctagctctgg' +
+    'ggaaatgaaagccaggctggggttcaaatgagggcagtttcccttcctgtgggctgctga' +
+    'tggaacaaccccatgacgagaaggacccagcctccaagcggccacaccctgtgtgtctct' +
+    'ttgtcctgccggcactgaggactcatccatctgcacagctggggcccctgggaggagacg' +
+    'ccatgatccccaccttcacggctctgctctgcctcgggctgagtctgggccccaggaccc' +
+    'acatgcaggcagggcccctccccaaacccaccctctgggctgagccaggctctgtgatca' +
+    'gctgggggaactctgtgaccatctggtgtcaggggaccctggaggctcgggagtaccgtc' +
+    'tggataaagaggaaagcccagcaccctgggacagacagaacccactggagcccaagaaca' +
+    'aggccagattctccatcccatccatgacagaggactatgcagggagataccgctgttact' +
+    'atcgcagccctgtagg'
+  ).toUpperCase();
+
+  function revComp(s) {
+    var m = { A:'T', T:'A', G:'C', C:'G', N:'N' };
+    return s.split('').reverse().map(function (c) { return m[c] || 'N'; }).join('');
+  }
+
+  function gcCount(s) {
+    var n = 0;
+    for (var i = 0; i < s.length; i++) if (s[i] === 'G' || s[i] === 'C') n++;
+    return n;
+  }
+
+  /* Tm = 2(nA+nT) + 4(nG+nC) degC  -- App. A.3, p.261 */
+  function tmWallace(s) {
+    var gc = gcCount(s);
+    return 2 * (s.length - gc) + 4 * gc;
+  }
+
+  /* start and end are 1-based positions in WSE */
+  function primerPair(fwdStart, fwdLen, revEnd, revLen) {
+    var fwd = WSE.slice(fwdStart - 1, fwdStart - 1 + fwdLen);
+    var revTemplate = WSE.slice(revEnd - revLen, revEnd);
+    var rev = revComp(revTemplate);
+    var amplicon = revEnd - fwdStart + 1;
+    function describe(p) {
+      var gc = gcCount(p);
+      var tm = tmWallace(p);
+      var last = p.slice(-2);
+      return {
+        seq: p, len: p.length, gc: gc,
+        gcPct: p.length ? (100 * gc / p.length) : 0,
+        tm: tm, ta: tm - 10,
+        threePrimeGC: (last[1] === 'G' || last[1] === 'C') ? 1 + ((last[0] === 'G' || last[0] === 'C') ? 1 : 0) : 0
+      };
+    }
+    var F = describe(fwd), R = describe(rev);
+    /* crude 3'-dimer check: longest complementary run between the two 3' ends */
+    var dimer = 0;
+    var fTail = fwd.slice(-8), rTail = rev.slice(-8);
+    for (var n = 1; n <= Math.min(fTail.length, rTail.length); n++) {
+      if (fTail.slice(-n) === revComp(rTail.slice(-n))) dimer = n;
+    }
+    /* does the forward primer occur more than once in the template? */
+    var occurrences = 0, idx = -1;
+    while ((idx = WSE.indexOf(fwd, idx + 1)) >= 0) occurrences++;
+    return {
+      forward: F, reverse: R, amplicon: amplicon,
+      deltaTm: Math.abs(F.tm - R.tm),
+      dimerRun: dimer,
+      forwardOccurrences: fwd.length ? occurrences : 0,
+      coversTarget: fwdStart <= 241 && revEnd >= 481,
+      lengthOk: F.len >= 18 && F.len <= 25 && R.len >= 18 && R.len <= 25,
+      gcOk: F.gcPct >= 40 && F.gcPct <= 60 && R.gcPct >= 40 && R.gcPct <= 60
+    };
+  }
+
+  /* ---------- 5. Degenerate primers (Ch.3 Q1, p.77; answer D1, p.301) ---------- */
+
+  var CODONS = {
+    A:['GCT','GCC','GCA','GCG'], R:['CGT','CGC','CGA','CGG','AGA','AGG'],
+    N:['AAT','AAC'], D:['GAT','GAC'], C:['TGT','TGC'], Q:['CAA','CAG'],
+    E:['GAA','GAG'], G:['GGT','GGC','GGA','GGG'], H:['CAT','CAC'],
+    I:['ATT','ATC','ATA'], L:['TTA','TTG','CTT','CTC','CTA','CTG'],
+    K:['AAA','AAG'], M:['ATG'], F:['TTT','TTC'],
+    P:['CCT','CCC','CCA','CCG'], S:['TCT','TCC','TCA','TCG','AGT','AGC'],
+    T:['ACT','ACC','ACA','ACG'], W:['TGG'], Y:['TAT','TAC'],
+    V:['GTT','GTC','GTA','GTG']
+  };
+
+  function collapse(codons) {
+    /* write a codon set in the book's bracket notation, e.g. GA(A/G) */
+    var out = '';
+    for (var pos = 0; pos < 3; pos++) {
+      var set = [];
+      codons.forEach(function (c) { if (set.indexOf(c[pos]) < 0) set.push(c[pos]); });
+      set.sort();
+      out += set.length === 1 ? set[0] :
+             (set.length === 4 ? 'N' : '(' + set.join('/') + ')');
+    }
+    return out;
+  }
+
+  /* The protein of Ch.3 Q1 / Ch.4 Q3 / Ch.5 Q4 (p.77) */
+  var Q1_PROTEIN =
+    'MTEYKLVVVGAGGVGKSALTIQLIQNHFVDEYDPTIEDSYRKQVVIDGET' +
+    'CLLDILDTAGQEEYSAMRDQYMRTGEGFLCVFAINNTKSFEDIHHYREQI' +
+    'KRVKDSEDVPMVLVGNKCDLPSRTVDTKQAQDLARSYGIPFIETSAKTRQ' +
+    'RVEDAFYTLVREIRQYRLKKISKEEKTPGCVKIKKCIIM';
+
+  function degenerate(peptide) {
+    var fold = 1, parts = [], perRes = [];
+    for (var i = 0; i < peptide.length; i++) {
+      var aa = peptide[i], cs = CODONS[aa];
+      if (!cs) throw new Error('unknown residue ' + aa);
+      fold *= cs.length;
+      var txt = collapse(cs);
+      parts.push(txt);
+      perRes.push({ aa: aa, codons: cs.slice(), text: txt, fold: cs.length });
+    }
+    return {
+      peptide: peptide,
+      perResidue: perRes,
+      text: parts.join(' '),
+      fold: fold,
+      nt: peptide.length * 3,
+      fractionOnTarget: 1 / fold
+    };
+  }
+
+  function degeneratePair(nRes) {
+    var fwdPep = Q1_PROTEIN.slice(0, nRes);
+    var revPep = Q1_PROTEIN.slice(Q1_PROTEIN.length - nRes);
+    var F = degenerate(fwdPep), R = degenerate(revPep);
+    return { forward: F, reverse: R, combined: F.fold * R.fold };
+  }
+
+  /* ---------- 6. Fusion protein size (Ch.4 Q6c & Q7, p.106; App. C.4.2-3, p.285) ---------- */
+
+  var DA_PER_AA = 110;   /* App. C.4.2, p.285 */
+
+  function codingToProtein(nt, stopIncluded) {
+    var codons = Math.floor(nt / 3);
+    var aa = stopIncluded ? codons - 1 : codons;
+    if (aa < 0) aa = 0;
+    return { codons: codons, aa: aa, kDa: aa * DA_PER_AA / 1000, remainder: nt % 3 };
+  }
+
+  function fusion(partner, insertNt, insertStop, linkerAa) {
+    /* partner: {mode:'kda', kDa:n} or {mode:'nt', nt:n, stopIncluded:bool} */
+    var pk, pAa;
+    if (partner.mode === 'kda') { pk = partner.kDa; pAa = Math.round(pk * 1000 / DA_PER_AA); }
+    else { var p = codingToProtein(partner.nt, partner.stopIncluded); pk = p.kDa; pAa = p.aa; }
+    var ins = codingToProtein(insertNt, insertStop);
+    var link = (linkerAa || 0) * DA_PER_AA / 1000;
+    return {
+      partnerKDa: pk, partnerAa: pAa,
+      insertAa: ins.aa, insertKDa: ins.kDa, insertRemainder: ins.remainder,
+      linkerKDa: link, linkerAa: linkerAa || 0,
+      totalAa: pAa + ins.aa + (linkerAa || 0),
+      totalKDa: pk + ins.kDa + link
+    };
+  }
+
+  /* ---------- 7. Radiolabel decay (App. C.9-C.10, pp.294-296) ---------- */
+
+  var ISOTOPES = {
+    'P-32': { label: '\u00B3\u00B2P', halfLifeDays: 14.3,       particle: '\u03B2' },
+    'P-33': { label: '\u00B3\u00B3P', halfLifeDays: 25,         particle: '\u03B2' },
+    'S-35': { label: '\u00B3\u2075S', halfLifeDays: 87.4,       particle: '\u03B2' },
+    'H-3':  { label: '\u00B3H',       halfLifeDays: 12.3 * 365.25, particle: '\u03B2' },
+    'C-14': { label: '\u00B9\u2074C', halfLifeDays: 5730 * 365.25, particle: '\u03B2' }
+  };
+
+  var BQ_PER_CI = 1 / 2.7e-11;   /* the book gives 1 Bq = 2.7 x 10^-11 Ci (p.295) */
+
+  function decay(isotopeKey, days, startMCiPerMl) {
+    var iso = ISOTOPES[isotopeKey];
+    if (!iso) throw new Error('unknown isotope ' + isotopeKey);
+    var f = Math.pow(2, -days / iso.halfLifeDays);
+    var now = startMCiPerMl * f;
+    return {
+      isotope: iso, fraction: f, mCiPerMl: now,
+      bqPerMl: now * 1e-3 * BQ_PER_CI,
+      halfLifeDays: iso.halfLifeDays,
+      halvings: days / iso.halfLifeDays,
+      daysTo10pct: iso.halfLifeDays * Math.log2(10)
+    };
+  }
+
+  /* ---------- 8. Viral titre from a plaque assay (Ch.7, pp.153-154) -- ADDED ---------- */
+
+  function titre(plaques, dilutionExp, volumeMl) {
+    var dilution = Math.pow(10, dilutionExp);   /* dilutionExp is negative */
+    var pfuPerMl = (volumeMl > 0) ? plaques / (volumeMl * dilution) : 0;
+    return {
+      pfuPerMl: pfuPerMl,
+      countable: plaques >= 10 && plaques <= 100,
+      dilution: dilution
+    };
+  }
+
+  function infection(pfuPerMl, cells, moi) {
+    var needed = cells * moi;
+    return {
+      pfuNeeded: needed,
+      volumeMl: pfuPerMl > 0 ? needed / pfuPerMl : Infinity,
+      volumeUl: pfuPerMl > 0 ? 1000 * needed / pfuPerMl : Infinity
+    };
+  }
+
+  return {
+    ENZYMES: ENZYMES, digest: digest, findSites: findSites,
+    Q1_START: Q1_START, buildQ1Sequence: buildQ1Sequence,
+    Q2_TOTAL: Q2_TOTAL, Q2_TARGET: Q2_TARGET,
+    mapLanes: mapLanes, sameBands: sameBands, matchesBookGel: matchesBookGel,
+    pmolFromMass: pmolFromMass, ligation: ligation,
+    WSE: WSE, revComp: revComp, tmWallace: tmWallace, gcCount: gcCount,
+    primerPair: primerPair,
+    CODONS: CODONS, Q1_PROTEIN: Q1_PROTEIN,
+    degenerate: degenerate, degeneratePair: degeneratePair,
+    DA_PER_AA: DA_PER_AA, DA_PER_BP: DA_PER_BP,
+    codingToProtein: codingToProtein, fusion: fusion,
+    ISOTOPES: ISOTOPES, BQ_PER_CI: BQ_PER_CI, decay: decay,
+    titre: titre, infection: infection
+  };
+})();
+/* ===== MODEL END ===== */
+</script>
+<script>
+/* ===== STRINGS =====
+   All interface and lesson text lives here so another language can be added
+   as a second key without touching any of the logic below. */
+var STRINGS = { en: {
+
+  lang: 'English',
+
+  title: 'Techniques in genetic engineering, in eight benches',
+  stand: 'Each bench is a problem from the book, set up with the book\u2019s own numbers. Predict what a change will do, move the control, then read the law that explains what you saw.',
+  source: 'Built from the problem sessions and appendices of I\u015f\u0131l Aksan Kurnaz, <i>Techniques in Genetic Engineering</i> (CRC Press, 2015). This is an unofficial study aid. It is not affiliated with, authorised by or endorsed by the author or the publisher. The book is not reproduced here and none of its figures is copied: the problems are restated in different words, with the book\u2019s values and a page reference for each.',
+
+  safetyH: 'Read this first',
+  safetyB: '<p><b>This lesson is for learning. It is not a laboratory protocol.</b> The book says so of itself: its appendices \u201cmerely aim to assist the reader with the text and the end-of-chapter questions; there are no laboratory protocols\u201d (Appendix B, p.\u00a0269), and it refers readers to laboratory manuals and published articles for technical detail (Chapter\u00a03, p.\u00a062). Nothing here has been checked for use at a bench.</p><p>Where the book states a hazard or a condition, it is kept here in full and marked on the bench it belongs to. Two in particular: <b>chemical and physical mutagenesis methods \u201care highly hazardous in nature and thus not thoroughly desirable\u201d</b> (\u00a75.4, p.\u00a0123); and <b>viral vectors are engineered so that they can no longer produce new particles once they have delivered their cargo</b>, with the packaging genes split between a packaging cell line and helper vectors \u201cas an additional safety measure\u201d (\u00a77.1.4, p.\u00a0152). Radioisotope work carries its own dose limits and local rules, which this lesson does not cover; see bench\u00a07.</p><p>Any work with recombinant DNA, radioactivity, viral vectors, human or animal material is governed by law, by institutional biosafety approval and by local rules. Those come first, always, over anything on this page.</p>',
+
+  tocH: 'What is on the benches',
+  progressNone: 'No bench finished yet. Each one is finished when you have answered its check question.',
+  progressSome: function (n, t) { return n + ' of ' + t + ' check questions answered.'; },
+  progressAll: function (t) { return 'All ' + t + ' check questions answered.'; },
+
+  stepProblem: 'The problem',
+  stepPredict: 'Predict',
+  stepBench: 'The bench',
+  stepTheory: 'The theory',
+  stepWork: 'Work it through, with your numbers',
+  stepCheck: 'Check',
+
+  predictHint: 'Commit to an answer before you touch the bench.',
+  predictRight: 'That is what happens. Move the control and watch it.',
+  predictWrong: 'Not quite. Move the control and watch what really happens; the theory below explains it.',
+
+  resetBook: 'Reset to the book\u2019s values',
+  nowAt: 'Now at the book\u2019s values.',
+  effectLead: 'Effect',
+  effectNone: 'Nothing moved yet.',
+  andFlat: function (list) { return list + ' did not move.'; },
+  symbol: 'Symbol', meaning: 'What it is',
+
+  checkAnswer: 'Answer',
+  tryAgain: 'Try again.',
+
+  recapH: 'Recap',
+  nextH: 'Next',
+
+  footH: 'Where the numbers come from',
+  footB: '<p>Every problem names its chapter, its question number and its page in the book. Where the book prints an answer, the lesson is tested against it: the test suite in the repository runs the same model that this page runs and checks it against the book\u2019s printed answers in Appendix\u00a0D.</p><p>One problem, bench\u00a08, is marked <span class="pill added">added</span>. The book has no quantitative question for that idea, so the question was written for this lesson out of the book\u2019s own figure and text. The method, the terms and the safety conditions in it are the book\u2019s; the numbers and the question are not.</p><p>Four places where this lesson does not agree with the printed book are listed in the repository\u2019s README. In each case the lesson keeps the result the model gives and says what the book prints.</p>',
+
+  scrollHint: 'On a narrow screen this figure scrolls sideways rather than shrinking.'
+
+}};
+
+var S = STRINGS.en;
+</script>
+<script>
+/* ===== small helpers ===== */
+var U = {
+  esc: function (s) { return String(s).replace(/[&<>"]/g, function (c) {
+    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); },
+  n: function (v, dp) {
+    if (!isFinite(v)) return '\u2014';
+    if (Math.abs(v) >= 1e5 || (v !== 0 && Math.abs(v) < 1e-3)) {
+      var e = v.toExponential(2).split('e');
+      return e[0] + ' \u00d7 10<sup>' + e[1].replace('+', '') + '</sup>';
+    }
+    return (Math.round(v) === v && Math.abs(v) >= 1000) ? U.int(v) : v.toFixed(dp == null ? 2 : dp);
+  },
+  int: function (v) { return isFinite(v) ? Math.round(v).toLocaleString('en-US') : '\u2014'; },
+  /* plain-text scientific notation, for SVG text where <sup> does not exist */
+  sup: function (i) {
+    var map = { '0':'\u2070','1':'\u00b9','2':'\u00b2','3':'\u00b3','4':'\u2074','5':'\u2075',
+                '6':'\u2076','7':'\u2077','8':'\u2078','9':'\u2079','-':'\u207b','+':'' };
+    return String(i).split('').map(function (c) { return map[c] === undefined ? c : map[c]; }).join('');
+  },
+  sci: function (v, dp) {
+    if (!isFinite(v)) return '\u2014';
+    if (v === 0) return '0';
+    var e = v.toExponential(dp == null ? 2 : dp).split('e');
+    return e[0] + ' \u00d7 10' + U.sup(e[1]);
+  },
+  /* a quantity for SVG: scientific when large or tiny, grouped digits otherwise */
+  q: function (v, dp) {
+    if (!isFinite(v)) return '\u2014';
+    var a = Math.abs(v);
+    if (a >= 1e5 || (a > 0 && a < 1e-3)) return U.sci(v, dp);
+    return (Math.round(v) === v) ? U.int(v) : v.toFixed(dp == null ? 2 : dp);
+  },
+  /* SVG element as a string */
+  e: function (tag, a, inner) {
+    var s = '<' + tag;
+    for (var k in a) if (a[k] !== null && a[k] !== undefined) s += ' ' + k + '="' + String(a[k]).replace(/"/g, '&quot;') + '"';
+    return inner === undefined || inner === null ? s + '/>' : s + '>' + inner + '</' + tag + '>';
+  },
+  t: function (x, y, str, cls, anchor, extra) {
+    var a = { x: x, y: y, 'class': cls || 'svg-lab', 'text-anchor': anchor || 'start' };
+    if (extra) for (var k in extra) a[k] = extra[k];
+    return U.e('text', a, U.esc(str));
+  },
+  /* log-scale position helper for gels */
+  logPos: function (v, lo, hi, y0, y1) {
+    var f = (Math.log10(hi) - Math.log10(v)) / (Math.log10(hi) - Math.log10(lo));
+    return y0 + f * (y1 - y0);
+  }
+};
+
+var BENCHES = {};
+var PROBLEMS = [];
+
+/* =====================================================================
+   BENCH 1 - the cut-and-paste bench  (Ch.2 Q1, p.55; answer D1, p.297)
+   ===================================================================== */
+
+(function () {
+  var COMP = { A:'T', T:'A', G:'C', C:'G' };
+  var CELL = 23, X0 = 26, GAP = 2.4;
+
+  /* geometry of each enzyme's two cuts inside its own recognition site */
+  var CUTS = {
+    EcoRI:   { top: 1, bot: 5, len: 6 },
+    XmnI:    { top: 5, bot: 5, len: 10 },
+    Tsp509I: { top: 0, bot: 4, len: 4 },
+    AseI:    { top: 2, bot: 4, len: 6 }
+  };
+
+  function layout(st) {
+    /* returns {cells:[{i,top,bot,topNew,botNew}], pieces:[{from,to}], width} */
+    var seq = GE.Q1_START, c = [], i;
+    function mk(n) { var a = []; for (i = 0; i < n; i++) a.push({ top: null, bot: null, tn: false, bn: false, dx: 0 }); return a; }
+
+    if (!st.cut) {
+      c = mk(25);
+      for (i = 0; i < 25; i++) { c[i].top = seq[i]; c[i].bot = COMP[seq[i]]; }
+      return { cells: c, breaks: [], total: 25 };
+    }
+    if (st.cut && !st.fillIn && st.ligate) {           /* sticky ends re-anneal */
+      c = mk(25);
+      for (i = 0; i < 25; i++) { c[i].top = seq[i]; c[i].bot = COMP[seq[i]]; }
+      return { cells: c, breaks: [], total: 25, resealed: true };
+    }
+    if (st.cut && !st.fillIn) {                        /* two sticky fragments */
+      c = mk(25);
+      for (i = 0; i < 25; i++) {
+        c[i].dx = (i >= 10) ? GAP : 0;
+        c[i].top = (i < 10 || i >= 10) ? seq[i] : null;
+        c[i].bot = COMP[seq[i]];
+      }
+      for (i = 10; i <= 13; i++) c[i].dx = GAP;        /* top of right piece shifts */
+      /* bottom strand of the left piece keeps cells 10-13 unshifted */
+      var cells = [];
+      for (i = 0; i < 25; i++) cells.push({
+        top: seq[i], bot: COMP[seq[i]],
+        topDx: i >= 10 ? GAP : 0,
+        botDx: i >= 14 ? GAP : 0,
+        tn: false, bn: false
+      });
+      return { cells: cells, breaks: [{ topAt: 10, botAt: 14 }], total: 25, sticky: true };
+    }
+    /* filled in: both pieces blunt. left = 0..13, right = logical 10..24 */
+    var out = [];
+    for (i = 0; i <= 13; i++) out.push({ top: seq[i], bot: COMP[seq[i]], tn: i >= 10, bn: false, topDx: 0, botDx: 0 });
+    for (i = 10; i <= 24; i++) {
+      var dx = st.ligate ? 0 : GAP;
+      out.push({ top: seq[i], bot: COMP[seq[i]], tn: false, bn: i <= 13, topDx: dx, botDx: dx });
+    }
+    return { cells: out, breaks: st.ligate ? [] : [{ bluntAt: 14 }], total: out.length, blunt: true, joined: !!st.ligate };
+  }
+
+  function currentSeq(st) {
+    var b = GE.buildQ1Sequence({ cut: st.cut, fillIn: st.fillIn, ligate: st.ligate });
+    return b.seq;
+  }
+
+  BENCHES.cutpaste = {
+    wide: true,
+    caption: 'One box is one base. The strands are drawn apart so the overhang is visible.',
+    defaults: { cut: true, fillIn: true, ligate: true, enzyme: 'XmnI', star: false },
+    controls: [
+      { id: 'cut',     type: 'switch', label: '1. Cut with EcoRI' },
+      { id: 'fillIn',  type: 'switch', label: '2. Fill in the overhangs (Klenow)', needs: 'cut' },
+      { id: 'ligate',  type: 'switch', label: '3. Ligate the ends back together', needs: 'cut' },
+      { id: 'enzyme',  type: 'select', label: 'Test digest', sym: 'enzyme',
+        options: [['none', 'none, just look'], ['EcoRI', 'EcoRI  G\u2193AATTC'], ['XmnI', 'XmnI  GAANN\u2193NNTTC'],
+                  ['Tsp509I', 'Tsp509I  \u2193AATT'], ['AseI', 'AseI  AT\u2193TAAT']] },
+      { id: 'star',    type: 'switch', label: 'Non-standard buffer (star activity)' }
+    ],
+
+    render: function (st) {
+      var L = layout(st), seq = currentSeq(st);
+      var W = 720, H = 196;
+      var maxCell = 0;
+      L.cells.forEach(function (c, i) { maxCell = Math.max(maxCell, i + (c.topDx || 0), i + (c.botDx || 0)); });
+      var cw = Math.min(CELL, (W - 2 * X0) / (maxCell + 1));
+      var yT = 74, yB = 104, g = '';
+
+      /* recognition-site shading + cut marks for the test digest */
+      var marks = [];
+      if (st.enzyme !== 'none' && seq) {
+        var en = GE.ENZYMES[st.enzyme];
+        var pat = (st.star && en.star) ? en.star : en.site;
+        var sites = GE.findSites(seq, pat);
+        var geo = CUTS[st.enzyme];
+        sites.forEach(function (s) {
+          marks.push({ start: s, len: pat.length,
+            top: s + ((st.star && en.star) ? en.starCutTop : geo.top),
+            bot: s + ((st.star && en.star) ? pat.length - en.starCutTop : geo.bot) });
+        });
+      }
+      marks.forEach(function (m) {
+        var x = X0 + m.start * cw, w = m.len * cw;
+        g += U.e('rect', { x: x, y: yT - 15, width: w, height: 46, fill: '#e3eef1', stroke: '#1d4e5f',
+                           'stroke-width': .8, 'stroke-dasharray': '3 2' });
+      });
+
+      /* strands */
+      L.cells.forEach(function (c, i) {
+        var xt = X0 + (i + (c.topDx || 0)) * cw, xb = X0 + (i + (c.botDx || 0)) * cw;
+        if (c.top) {
+          g += U.e('rect', { x: xt, y: yT - 13, width: cw - 1.5, height: 18, rx: 2,
+                             fill: c.tn ? '#f6e3d6' : '#fff', stroke: c.tn ? '#a1431f' : '#ddd6c7', 'stroke-width': c.tn ? 1.1 : .7 });
+          g += U.t(xt + (cw - 1.5) / 2, yT + 1, c.top, 'svg-base', 'middle', { fill: c.tn ? '#a1431f' : '#17160f' });
+        }
+        if (c.bot) {
+          g += U.e('rect', { x: xb, y: yB - 1, width: cw - 1.5, height: 18, rx: 2,
+                             fill: c.bn ? '#f6e3d6' : '#fff', stroke: c.bn ? '#a1431f' : '#ddd6c7', 'stroke-width': c.bn ? 1.1 : .7 });
+          g += U.t(xb + (cw - 1.5) / 2, yB + 13, c.bot, 'svg-base', 'middle', { fill: c.bn ? '#a1431f' : '#17160f' });
+        }
+      });
+
+      /* cut marks: a vertical stroke through each strand plus a step between them */
+      marks.forEach(function (m) {
+        var xT = X0 + m.top * cw - .75, xB = X0 + m.bot * cw - .75;
+        g += U.e('path', { d: 'M' + xT + ' ' + (yT - 18) + ' V' + (yT + 8) +
+                              ' M' + xB + ' ' + (yB - 4) + ' V' + (yB + 20) +
+                              ' M' + xT + ' ' + (yT + 8) + ' H' + xB + ' V' + (yB - 4),
+                           stroke: '#a1431f', 'stroke-width': 1.8, fill: 'none' });
+        g += U.e('circle', { cx: xT, cy: yT - 20, r: 3, fill: '#a1431f' });
+      });
+
+      /* break between two pieces that are not joined */
+      if (L.sticky) g += U.t(X0 + 11.2 * cw, 44, 'cut: two fragments with 5\u2032-AATT overhangs', 'svg-lab', 'middle');
+      else if (L.blunt && !L.joined) g += U.t(X0 + 13 * cw, 44, 'filled in: two blunt fragments', 'svg-lab', 'middle');
+      else if (L.resealed) g += U.t(X0 + 12 * cw, 44, 'sticky ends re-annealed, so the EcoRI site is back', 'svg-lab', 'middle');
+      else if (L.joined) g += U.t(X0 + 14 * cw, 44, 'blunt ends ligated, four bases longer than it started', 'svg-lab', 'middle');
+      else g += U.t(X0 + 12.5 * cw, 44, 'the plasmid as it arrived', 'svg-lab', 'middle');
+
+      /* strand labels */
+      g += U.t(4, yT + 1, '5\u2032', 'svg-lab') + U.t(4, yB + 13, '3\u2032', 'svg-lab');
+      g += U.t(W - 4, yT + 1, '3\u2032', 'svg-lab', 'end') + U.t(W - 4, yB + 13, '5\u2032', 'svg-lab', 'end');
+      g += U.t(X0, 162, st.enzyme === 'none' ? 'No test digest' :
+               (st.star && GE.ENZYMES[st.enzyme].star
+                 ? st.enzyme + '* recognises ' + GE.ENZYMES[st.enzyme].star + ' under star conditions'
+                 : st.enzyme + ' recognises ' + GE.ENZYMES[st.enzyme].site), 'svg-lab');
+      g += U.t(X0, 180, marks.length ? (marks.length + (marks.length === 1 ? ' site found' : ' sites found') +
+               '. The red stroke is where each strand is cut') : 'no site in this sequence', 'svg-lab',
+               'start', { fill: marks.length ? '#a1431f' : '#6d6758' });
+      g += U.t(X0, 24, 'Dashed box: the recognition motif. Orange bases: added by the fill-in step.', 'svg-lab');
+
+      return U.e('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img',
+        'aria-label': 'A DNA duplex drawn base by base, with the recognition site boxed and the cut marked on each strand.' }, g);
+    },
+
+    readouts: function (st) {
+      var seq = currentSeq(st);
+      var d = seq && st.enzyme !== 'none' ? GE.digest(seq, st.enzyme, st.star) : null;
+      return [
+        { k: 'Length of the product', v: seq ? seq.length : '\u2014', u: 'bases' },
+        { k: 'EcoRI site survives?', v: seq ? (GE.digest(seq, 'EcoRI', false).cuts.length ? 'yes' : 'no') : '\u2014', u: '' },
+        { k: 'Cuts by the test enzyme', v: d ? d.cuts.length : 0, u: '' },
+        { k: 'Fragments', v: d ? d.fragments.length : (seq ? 1 : 2), u: '' }
+      ];
+    },
+
+    compare: function (st) {
+      var seq = currentSeq(st);
+      if (!seq || !(st.cut && st.fillIn && st.ligate)) {
+        return { text: 'The book\u2019s question cuts, fills in, ligates, then digests. Switch all three steps on to meet it.', match: false };
+      }
+      if (st.enzyme === 'none') return { text: 'Pick a test digest to compare with the book\u2019s answer D1 (p.\u00a0297).', match: false };
+      if (st.star) return { text: 'Star activity is a side trip; the book\u2019s answer assumes a standard buffer.', match: false };
+      var d = GE.digest(seq, st.enzyme, false), out = '', prev = 9;
+      for (var i = 9; i < 19; i++) { if (d.cuts.indexOf(i) >= 0) out += ' '; out += seq[i]; }
+      var book = { XmnI: 'GAATT AATTC', AseI: 'GAAT TAATTC', Tsp509I: 'G AATTC', EcoRI: null }[st.enzyme];
+      if (!book) return { text: 'Bench: EcoRI finds no site here. The book does not ask about EcoRI in this tube.', match: false };
+      if (out === book) return { text: 'Bench <b>' + out + '</b> \u00b7 book D1 (p.\u00a0297) <b>' + book + '</b>', match: true };
+      return { text: 'Bench <b>' + out + '</b> \u00b7 book D1 (p.\u00a0297) prints <b>' + book +
+        '</b>. See the note under the theory.', match: false };
+    }
+  };
+})();
+</script>
+<script>
+/* =====================================================================
+   BENCH 2 - the gel and the map  (Ch.2 Q2, pp.55-56; answer D2, p.297)
+   ===================================================================== */
+(function () {
+  var LADDER = [1000, 900, 800, 700, 600, 500, 400, 300, 200, 100];
+  var TOP = 76, BOT = 262, LO = 80, HI = 1200;
+
+  function y(bp) { return U.logPos(Math.max(bp, LO), LO, HI, TOP, BOT); }
+
+  BENCHES.gelmap = {
+    caption: 'Band heights follow a logarithmic size scale, so the gel moves as a real one would. The book prints its gel with evenly spaced bands.',
+    defaults: { hindIII: 300, smaI: 800 },
+    controls: [
+      { id: 'hindIII', type: 'range', label: 'HindIII site', sym: 'h', unit: 'bp from the left EcoRI end',
+        min: 50, max: 950, step: 10 },
+      { id: 'smaI', type: 'range', label: 'SmaI site', sym: 's', unit: 'bp from the left EcoRI end',
+        min: 50, max: 950, step: 10 }
+    ],
+
+    render: function (st) {
+      var L = GE.mapLanes(st.hindIII, st.smaI), W = 720, H = 330, g = '';
+      var lanes = [
+        { name: '100 bp ladder', bands: LADDER, ladder: true },
+        { name: 'uncut', bands: L.uncut },
+        { name: 'HindIII', bands: L.hindIII },
+        { name: 'SmaI', bands: L.smaI },
+        { name: 'HindIII / SmaI', bands: L.both }
+      ];
+      var gx = 96, gw = 330, lw = gw / lanes.length;
+
+      g += U.e('rect', { x: gx, y: TOP - 20, width: gw, height: BOT - TOP + 46, rx: 4, fill: '#2a2822' });
+      lanes.forEach(function (ln, i) {
+        var cx = gx + i * lw + lw / 2;
+        g += U.e('rect', { x: cx - lw * .34, y: TOP - 16, width: lw * .68, height: 7, fill: '#15140f' });
+        ln.bands.forEach(function (bp) {
+          var yy = y(bp);
+          g += U.e('rect', { x: cx - lw * .34, y: yy - 2.4, width: lw * .68, height: 4.8, rx: 1.4,
+                             fill: ln.ladder ? '#8e887a' : '#efe9dc' });
+          if (!ln.ladder) g += U.t(cx, yy - 6, bp + '', 'svg-val', 'middle', { fill: '#efe9dc', 'font-size': '10.5' });
+        });
+        g += U.e('text', { x: cx - 4, y: TOP - 26, 'text-anchor': 'start', 'class': 'svg-lab',
+                           transform: 'rotate(-38 ' + (cx - 4) + ' ' + (TOP - 26) + ')' }, U.esc(ln.name));
+      });
+      [1000, 500, 100].forEach(function (bp) {
+        g += U.t(gx - 8, y(bp) + 4, bp + ' bp', 'svg-lab', 'end');
+      });
+      g += U.t(gx + gw / 2, BOT + 42, 'size axis is logarithmic, as on a real agarose gel', 'svg-lab', 'middle');
+
+      /* the map rail */
+      var mx = 470, mw = 232, my = 150;
+      g += U.t(mx, 74, 'Your map of the 1000 bp EcoRI fragment', 'svg-title');
+      g += U.e('line', { x1: mx, y1: my, x2: mx + mw, y2: my, stroke: '#17160f', 'stroke-width': 2 });
+      [['EcoRI', 0], ['EcoRI', 1000]].forEach(function (p) {
+        var x = mx + mw * p[1] / 1000;
+        g += U.e('line', { x1: x, y1: my - 13, x2: x, y2: my + 7, stroke: '#17160f', 'stroke-width': 2 });
+      });
+      g += U.t(mx, my - 19, 'EcoRI', 'svg-lab') + U.t(mx + mw, my - 19, 'EcoRI', 'svg-lab', 'end');
+      var sites = [{ n: 'HindIII', p: st.hindIII, c: '#1d4e5f' }, { n: 'SmaI', p: st.smaI, c: '#a1431f' }];
+      sites.sort(function (a, b) { return a.p - b.p; });
+      sites.forEach(function (s, i) {
+        var x = mx + mw * s.p / 1000;
+        g += U.e('line', { x1: x, y1: my - 11, x2: x, y2: my + 11, stroke: s.c, 'stroke-width': 2.4 });
+        var ly = my - (i === 0 ? 38 : 56);
+        /* keep the label inside the figure even when the site sits at the far end */
+        var half = 4 + 3.6 * (s.n + ' \u00b7 ' + s.p).length;
+        var lx = Math.max(half, Math.min(W - half, x));
+        g += U.e('path', { d: 'M' + x + ' ' + (my - 13) + ' V' + (ly + 9) + ' H' + lx + ' V' + (ly + 4),
+                           stroke: s.c, 'stroke-width': .7, 'stroke-dasharray': '2 2', fill: 'none' });
+        g += U.t(lx, ly, s.n + ' \u00b7 ' + s.p, 'svg-val', 'middle', { fill: s.c, 'font-size': '11' });
+      });
+      var cuts = [0, Math.min(st.hindIII, st.smaI), Math.max(st.hindIII, st.smaI), 1000];
+      for (var k = 0; k < 3; k++) {
+        var a = cuts[k], b = cuts[k + 1];
+        if (b - a <= 0) continue;
+        var xm = mx + mw * (a + b) / 2000;
+        g += U.e('path', { d: 'M' + (mx + mw * a / 1000 + 2) + ' ' + (my + 14) + ' V' + (my + 34) +
+                              ' H' + (mx + mw * b / 1000 - 2) + ' V' + (my + 14),
+                           stroke: '#6d6758', 'stroke-width': .9, fill: 'none' });
+        g += U.t(xm, my + 48, (b - a) + ' bp', 'svg-val', 'middle', { 'font-size': '11', fill: '#6d6758' });
+      }
+      var small = GE.mapLanes(st.hindIII, st.smaI).both.filter(function (f) { return f < 100; });
+      if (small.length) g += U.t(mx, my + 78,
+        'A fragment under 100 bp: agarose will not', 'svg-lab', 'start', { fill: '#a1431f' }) +
+        U.t(mx, my + 92, 'resolve it (App. A.1, p.\u00a0257).', 'svg-lab', 'start', { fill: '#a1431f' });
+
+      return U.e('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img',
+        'aria-label': 'An agarose gel with five lanes beside a map of the 1000 base-pair fragment showing where the two sites sit.' }, g);
+    },
+
+    readouts: function (st) {
+      var L = GE.mapLanes(st.hindIII, st.smaI);
+      return [
+        { k: 'HindIII lane', v: L.hindIII.join(' + '), u: 'bp' },
+        { k: 'SmaI lane', v: L.smaI.join(' + '), u: 'bp' },
+        { k: 'Double digest', v: L.both.join(' + '), u: 'bp' },
+        { k: 'Smallest band', v: Math.min.apply(null, L.both), u: 'bp' }
+      ];
+    },
+
+    compare: function (st) {
+      var T = GE.Q2_TARGET;
+      if (GE.matchesBookGel(st.hindIII, st.smaI)) {
+        return { text: 'Every lane matches the gel printed with the question. The book\u2019s map (answer D2, p.\u00a0297) is HindIII at 300 and SmaI at 800; the mirror image, HindIII at 700 and SmaI at 200, gives the same gel.', match: true };
+      }
+      var L = GE.mapLanes(st.hindIII, st.smaI), bad = [];
+      if (!GE.sameBands(L.hindIII, T.hindIII)) bad.push('HindIII lane wants ' + T.hindIII.join(' + '));
+      if (!GE.sameBands(L.smaI, T.smaI)) bad.push('SmaI lane wants ' + T.smaI.join(' + '));
+      if (!GE.sameBands(L.both, T.both)) bad.push('double digest wants ' + T.both.join(' + '));
+      return { text: 'Not yet: ' + bad.join('; ') + '.', match: false };
+    }
+  };
+})();
+
+/* =====================================================================
+   BENCH 3 - the ligation balance  (Ch.2 Q12, pp.59-60; answer D12, p.300)
+   ===================================================================== */
+(function () {
+  BENCHES.ligation = {
+    caption: 'Ten vector molecules are drawn whatever the numbers say. The insert count on the pan is the real ratio, up to 60 molecules.',
+    defaults: { vectorBp: 5000, insertBp: 500, vectorUg: 0.5, ratio: 5 },
+    controls: [
+      { id: 'vectorBp', type: 'range', label: 'Vector length', sym: 'L\u1d65', unit: 'bp', min: 1000, max: 12000, step: 100 },
+      { id: 'insertBp', type: 'range', label: 'Insert length', sym: 'L\u1d62', unit: 'bp', min: 100, max: 4000, step: 50 },
+      { id: 'vectorUg', type: 'range', label: 'Vector you weigh out', sym: 'm\u1d65', unit: '\u00b5g', min: 0.05, max: 2, step: 0.05 },
+      { id: 'ratio', type: 'range', label: 'Molar ratio you want', sym: 'R', unit: 'insert molecules per vector', min: 1, max: 20, step: 1 }
+    ],
+
+    render: function (st) {
+      var r = GE.ligation(st.vectorBp, st.insertBp, st.vectorUg, st.ratio);
+      var W = 720, H = 336, g = '';
+      var cx = 360, pivotY = 110, arm = 150;
+      var tilt = Math.max(-12, Math.min(12, 6 * Math.log10(r.actualRatio || 1)));
+      var rad = tilt * Math.PI / 180;
+      var lx = cx - arm * Math.cos(rad), ly = pivotY + arm * Math.sin(rad);
+      var rx = cx + arm * Math.cos(rad), ry = pivotY - arm * Math.sin(rad);
+
+      g += U.t(20, 24, 'Equal-arm balance: molecules on the left, molecules on the right', 'svg-title');
+      g += U.t(20, 40, 'The pan that holds more molecules goes down. Weight has nothing to do with it.', 'svg-lab');
+
+      /* stand and beam */
+      g += U.e('path', { d: 'M' + (cx - 15) + ' ' + (pivotY + 52) + ' L' + cx + ' ' + (pivotY + 4) +
+                            ' L' + (cx + 15) + ' ' + (pivotY + 52) + ' Z', fill: '#ece6d9', stroke: '#8c8678' });
+      g += U.e('line', { x1: cx - 34, y1: pivotY + 52, x2: cx + 34, y2: pivotY + 52, stroke: '#8c8678', 'stroke-width': 1.4 });
+      g += U.e('line', { x1: lx, y1: ly, x2: rx, y2: ry, stroke: '#17160f', 'stroke-width': 3, 'stroke-linecap': 'round' });
+      g += U.e('circle', { cx: cx, cy: pivotY, r: 4.5, fill: '#17160f' });
+
+      /* a pan: hanger, bowl, two lines of label under it */
+      function pan(x, y, title, sub) {
+        return U.e('line', { x1: x, y1: y, x2: x, y2: y + 30, stroke: '#8c8678', 'stroke-width': 1.2 }) +
+               U.e('path', { d: 'M' + (x - 52) + ' ' + (y + 30) + ' q52 24 104 0', fill: 'none', stroke: '#6d6758', 'stroke-width': 2 }) +
+               U.t(x, y + 60, title, 'svg-title', 'middle') +
+               U.t(x, y + 75, sub, 'svg-lab', 'middle');
+      }
+
+      /* what sits in each pan: whole vector rings, insert bars */
+      var nV = 10, nI = Math.max(1, Math.min(60, Math.round(nV * r.actualRatio)));
+      var items = '';
+      for (var i = 0; i < nV; i++) {
+        var vc = i % 5, vr = Math.floor(i / 5);
+        items += U.e('circle', { cx: lx - 26 + vc * 13, cy: ly + 22 - vr * 13, r: 5,
+                                 fill: 'none', stroke: '#1d4e5f', 'stroke-width': 1.8 });
+      }
+      for (var j = 0; j < nI; j++) {
+        var ic = j % 12, ir = Math.floor(j / 12);
+        items += U.e('rect', { x: rx - 45 + ic * 7.6, y: ry + 26 - ir * 6.2, width: 5.6, height: 3.8,
+                               rx: 1, fill: '#a1431f' });
+      }
+      g += items;
+      g += pan(lx, ly, nV + ' vector molecules', st.vectorBp + ' bp each');
+      g += pan(rx, ry, (nI >= 60 ? '60+' : nI) + ' insert molecules', st.insertBp + ' bp each');
+
+      /* what you actually weigh out */
+      var bx = 40, by = 248, bw = 250;
+      var maxM = Math.max(st.vectorUg, r.insertUg, 0.01);
+      g += U.t(bx, by - 12, 'What you weigh out', 'svg-title');
+      [['vector', st.vectorUg, '#1d4e5f'], ['insert', r.insertUg, '#a1431f']].forEach(function (b, k) {
+        var yy = by + k * 22;
+        g += U.t(bx, yy + 10, b[0], 'svg-lab');
+        var w = Math.max(1.5, bw * b[1] / maxM);
+        g += U.e('rect', { x: bx + 48, y: yy, width: w, height: 13, rx: 2, fill: b[2] });
+        g += U.t(bx + 54 + w, yy + 11, b[1].toFixed(3) + ' \u00b5g', 'svg-val');
+      });
+      g += U.t(400, by + 4, 'At equal weights this pair', 'svg-lab');
+      g += U.t(400, by + 18, 'would already be 1 : ' + r.equalMassRatio.toFixed(1), 'svg-val');
+      g += U.t(400, by + 40, r.inBookRange
+        ? '1 : ' + st.ratio + ' is inside the book\u2019s 1 : 3 to 1 : 5 (p.\u00a045)'
+        : '1 : ' + st.ratio + ' is outside the book\u2019s 1 : 3 to 1 : 5 (p.\u00a045)',
+        'svg-lab', 'start', { fill: r.inBookRange ? '#2f6b53' : '#a1431f' });
+
+      return U.e('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img',
+        'aria-label': 'A balance with ten vector molecules in one pan and the matching number of insert molecules in the other, and two bars showing the masses weighed out.' }, g);
+    },
+
+    readouts: function (st) {
+      var r = GE.ligation(st.vectorBp, st.insertBp, st.vectorUg, st.ratio);
+      return [
+        { k: 'Insert to weigh out', v: r.insertUg.toFixed(3), u: '\u00b5g', key: true },
+        { k: 'Vector', v: r.vectorPmol.toFixed(3), u: 'pmol' },
+        { k: 'Insert', v: r.insertPmol.toFixed(3), u: 'pmol' },
+        { k: 'Molar ratio reached', v: '1 : ' + r.actualRatio.toFixed(1), u: '' },
+        { k: 'Equal weights would give', v: '1 : ' + r.equalMassRatio.toFixed(1), u: '' },
+        { k: 'Vector molecular weight', v: U.n(r.vectorMW / 1e6, 2), u: 'MDa' }
+      ];
+    },
+
+    compare: function (st) {
+      var atBook = st.vectorBp === 5000 && st.insertBp === 500 && Math.abs(st.vectorUg - 0.5) < 1e-9;
+      if (!atBook) return { text: 'The book\u2019s question is a 500 bp insert into a 5000 bp vector, with 0.5 \u00b5g of vector. Reset to compare.', match: false };
+      var r10 = GE.ligation(5000, 500, 0.5, 10), r = GE.ligation(5000, 500, 0.5, st.ratio);
+      var txt = 'Book D12 (p.\u00a0300): with these two, <b>0.5 \u00b5g of insert against 0.5 \u00b5g of vector is already 1\u00a0:\u00a010</b>, because the vector is ten times the length. Bench: ' +
+                r10.insertUg.toFixed(2) + ' \u00b5g at 1\u00a0:\u00a010. ';
+      if (st.ratio === 5) txt += 'Carried one step further, the 1\u00a0:\u00a05 the question asks for needs <b>' + r.insertUg.toFixed(2) + ' \u00b5g</b>.';
+      else txt += 'At your 1\u00a0:\u00a0' + st.ratio + ' the bench asks for ' + r.insertUg.toFixed(3) + ' \u00b5g.';
+      return { text: txt, match: st.ratio === 5 };
+    }
+  };
+})();
+</script>
+<script>
+/* =====================================================================
+   BENCH 4 - the primer bench  (Ch.3 Q3a, p.78; Tm from App. A.3, p.261)
+   ===================================================================== */
+(function () {
+  var PERROW = 60, BW = 6.9, X0 = 56, Y0 = 52, RH = 15.5;
+
+  function cell(pos) { /* 1-based -> {x,y} */
+    var r = Math.floor((pos - 1) / PERROW), c = (pos - 1) % PERROW;
+    return { x: X0 + c * BW, y: Y0 + r * RH, row: r, col: c };
+  }
+
+  BENCHES.primer = {
+    wide: true,
+    defaults: { fwdStart: 241, fwdLen: 20, revEnd: 481, revLen: 20 },
+    controls: [
+      { id: 'fwdStart', type: 'range', label: 'Forward primer starts at base', sym: 'F', unit: 'position', min: 1, max: 650, step: 1 },
+      { id: 'fwdLen', type: 'range', label: 'Forward primer length', sym: 'n\u1da0', unit: 'bases', min: 18, max: 25, step: 1 },
+      { id: 'revEnd', type: 'range', label: 'Reverse primer ends at base', sym: 'R', unit: 'position', min: 30, max: 676, step: 1 },
+      { id: 'revLen', type: 'range', label: 'Reverse primer length', sym: 'n\u02b3', unit: 'bases', min: 18, max: 25, step: 1 }
+    ],
+    clamp: function (st) {
+      st.fwdStart = Math.min(st.fwdStart, 676 - st.fwdLen + 1);
+      st.revEnd = Math.max(st.revEnd, st.revLen);
+      return st;
+    },
+
+    render: function (st) {
+      var P = GE.primerPair(st.fwdStart, st.fwdLen, st.revEnd, st.revLen);
+      var rows = Math.ceil(GE.WSE.length / PERROW);
+      var W = 720, H = Y0 + rows * RH + 112, g = '';
+
+      g += U.t(20, 24, 'The WSe sequence as the book prints it (676 bases, p.\u00a078)', 'svg-title');
+      g += U.t(20, 38, 'Target to amplify: bases 241 to 481', 'svg-lab');
+
+      /* the 241-481 target band */
+      for (var r = 0; r < rows; r++) {
+        var from = r * PERROW + 1, to = Math.min(676, from + PERROW - 1);
+        var a = Math.max(from, 241), b = Math.min(to, 481);
+        if (a <= b) {
+          g += U.e('rect', { x: cell(a).x, y: Y0 + r * RH - 10.5, width: (b - a + 1) * BW, height: 14,
+                             fill: '#f3efe3' });
+        }
+      }
+      /* primer windows */
+      function band(from, to, colour) {
+        var s = '';
+        for (var p = from; p <= to;) {
+          var c = cell(p), endOfRow = (c.row + 1) * PERROW;
+          var q = Math.min(to, endOfRow);
+          s += U.e('rect', { x: c.x, y: c.y - 10.5, width: (q - p + 1) * BW, height: 14, rx: 1.5,
+                             fill: colour, 'fill-opacity': .22, stroke: colour, 'stroke-width': 1 });
+          p = q + 1;
+        }
+        return s;
+      }
+      g += band(st.fwdStart, st.fwdStart + st.fwdLen - 1, '#1d4e5f');
+      g += band(st.revEnd - st.revLen + 1, st.revEnd, '#a1431f');
+
+      /* bases and row numbers */
+      for (var rr = 0; rr < rows; rr++) {
+        var start = rr * PERROW + 1;
+        g += U.t(X0 - 8, Y0 + rr * RH, String(start), 'svg-val', 'end', { 'font-size': '9.5', fill: '#6d6758' });
+        var chunk = GE.WSE.slice(start - 1, start - 1 + PERROW);
+        for (var i = 0; i < chunk.length; i++) {
+          var pos = start + i, inF = pos >= st.fwdStart && pos < st.fwdStart + st.fwdLen;
+          var inR = pos > st.revEnd - st.revLen && pos <= st.revEnd;
+          g += U.t(X0 + i * BW + BW / 2, Y0 + rr * RH, chunk[i], 'svg-base', 'middle',
+            { 'font-size': '9.5', fill: inF ? '#1d4e5f' : inR ? '#a1431f' : '#4a463c',
+              'font-weight': (inF || inR) ? '700' : '400' });
+        }
+      }
+
+      /* primer read-outs with thermometers */
+      var by = Y0 + rows * RH + 16;
+      function therm(x, yy, label, p, colour) {
+        var s = U.t(x, yy, label, 'svg-title', 'start', { fill: colour });
+        s += U.t(x, yy + 15, p.seq, 'svg-base', 'start', { 'font-size': '10.5' });
+        var tmin = 40, tmax = 80, w = 118;
+        var f = Math.max(0, Math.min(1, (p.tm - tmin) / (tmax - tmin)));
+        s += U.e('rect', { x: x, y: yy + 24, width: w, height: 8, rx: 4, fill: '#ece6d9' });
+        s += U.e('rect', { x: x, y: yy + 24, width: Math.max(3, w * f), height: 8, rx: 4, fill: colour });
+        s += U.t(x + w + 8, yy + 32, 'Tm ' + p.tm + ' \u00b0C \u00b7 anneal near ' + p.ta + ' \u00b0C', 'svg-val', 'start', { 'font-size': '11' });
+        s += U.t(x, yy + 48, 'GC ' + p.gcPct.toFixed(0) + '% \u00b7 ' + p.len + ' bases \u00b7 3\u2032 end ' +
+                 (p.threePrimeGC ? p.threePrimeGC + ' G/C' : 'A or T'), 'svg-lab', 'start',
+                 { fill: (p.gcPct >= 40 && p.gcPct <= 60) ? '#6d6758' : '#a1431f' });
+        return s;
+      }
+      g += therm(20, by, 'Forward primer 5\u2032\u21923\u2032', P.forward, '#1d4e5f');
+      g += therm(372, by, 'Reverse primer 5\u2032\u21923\u2032', P.reverse, '#a1431f');
+      g += U.t(20, by + 68, 'Product ' + P.amplicon + ' bp \u00b7 \u0394Tm ' + P.deltaTm + ' \u00b0C' +
+               (P.coversTarget ? ' \u00b7 covers 241\u2013481' : ' \u00b7 does NOT cover 241\u2013481'),
+               'svg-val', 'start', { fill: P.coversTarget ? '#2f6b53' : '#a1431f', 'font-size': '12' });
+
+      return U.e('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img',
+        'aria-label': 'The WSe sequence laid out in rows of sixty bases, with the two primer windows highlighted and a thermometer for each primer\u2019s melting temperature.' }, g);
+    },
+
+    readouts: function (st) {
+      var P = GE.primerPair(st.fwdStart, st.fwdLen, st.revEnd, st.revLen);
+      return [
+        { k: 'Product', v: P.amplicon, u: 'bp', key: true },
+        { k: 'Forward Tm', v: P.forward.tm, u: '\u00b0C' },
+        { k: 'Reverse Tm', v: P.reverse.tm, u: '\u00b0C' },
+        { k: '\u0394Tm between them', v: P.deltaTm, u: '\u00b0C' },
+        { k: 'Forward GC', v: P.forward.gcPct.toFixed(0), u: '%' },
+        { k: 'Reverse GC', v: P.reverse.gcPct.toFixed(0), u: '%' },
+        { k: '3\u2032 dimer run', v: P.dimerRun, u: 'bases' },
+        { k: 'Forward sites in template', v: P.forwardOccurrences, u: '' }
+      ];
+    },
+
+    compare: function (st) {
+      var P = GE.primerPair(st.fwdStart, st.fwdLen, st.revEnd, st.revLen);
+      var notes = [];
+      if (!P.coversTarget) notes.push('it does not cover bases 241 to 481');
+      if (!P.gcOk) notes.push('GC content is outside the book\u2019s 40\u201360% (p.\u00a0261)');
+      if (P.deltaTm > 4) notes.push('the two melting temperatures are ' + P.deltaTm + ' \u00b0C apart; the book asks for matching annealing temperatures (p.\u00a0261)');
+      if (P.dimerRun >= 4) notes.push('the 3\u2032 ends are complementary over ' + P.dimerRun + ' bases, so they will form primer dimers (p.\u00a0261)');
+      if (P.forwardOccurrences > 1) notes.push('the forward primer matches ' + P.forwardOccurrences + ' places in this template');
+      if (!notes.length) return { text: 'This pair meets every rule the book gives for primer design (App. A.3, p.\u00a0261): 18\u201325 bases, 40\u201360% GC, matching annealing temperatures, no 3\u2032 dimer, one site in the template, and it spans the region the question asks for. The book prints no model primer for this question, so there is no printed answer to match.', match: true };
+      return { text: 'Not usable yet: ' + notes.join('; ') + '.', match: false };
+    }
+  };
+})();
+
+/* =====================================================================
+   BENCH 5 - the degenerate primer rack  (Ch.3 Q1, p.77; answer D1, p.301)
+   ===================================================================== */
+(function () {
+  BENCHES.degenerate = {
+    defaults: { nRes: 5, end: 'N' },
+    controls: [
+      { id: 'end', type: 'select', label: 'Which end of the protein', sym: 'end',
+        options: [['N', 'N terminus \u2192 forward primer'], ['C', 'C terminus \u2192 reverse primer']] },
+      { id: 'nRes', type: 'range', label: 'Residues you read off', sym: 'k', unit: 'amino acids', min: 3, max: 10, step: 1 }
+    ],
+
+    render: function (st) {
+      var pep = st.end === 'N' ? GE.Q1_PROTEIN.slice(0, st.nRes)
+                               : GE.Q1_PROTEIN.slice(GE.Q1_PROTEIN.length - st.nRes);
+      var D = GE.degenerate(pep);
+      var W = 720, H = 300, g = '', cw = Math.min(68, 660 / st.nRes), x0 = 28, y0 = 72;
+
+      g += U.t(20, 24, (st.end === 'N' ? 'First ' : 'Last ') + st.nRes + ' residues of the 189-residue protein (p.\u00a077)', 'svg-title');
+      g += U.t(20, 40, 'Every codon that could have coded each residue has to go into the primer', 'svg-lab');
+
+      D.perResidue.forEach(function (R, i) {
+        var x = x0 + i * cw;
+        var tall = R.fold > 1;
+        g += U.e('rect', { x: x, y: y0, width: cw - 7, height: 58, rx: 3,
+                           fill: tall ? '#f6e3d6' : '#e3eef1', stroke: tall ? '#a1431f' : '#1d4e5f', 'stroke-width': 1.1 });
+        g += U.t(x + (cw - 7) / 2, y0 + 20, R.aa, 'svg-base', 'middle', { 'font-size': '17', 'font-weight': '700' });
+        g += U.t(x + (cw - 7) / 2, y0 + 37, R.text, 'svg-base', 'middle', { 'font-size': '10.5' });
+        g += U.t(x + (cw - 7) / 2, y0 + 51, '\u00d7' + R.fold, 'svg-val', 'middle',
+                 { 'font-size': '11', fill: tall ? '#a1431f' : '#1d4e5f' });
+        if (i < D.perResidue.length - 1) g += U.t(x + cw - 4.5, y0 + 34, '\u00d7', 'svg-lab', 'middle');
+      });
+
+      /* the pool of molecules you actually synthesise */
+      var py = 170, pw = 440;
+      g += U.t(28, py - 10, 'One synthesis makes all ' + U.int(D.fold) + ' sequences at once', 'svg-title');
+      g += U.e('rect', { x: 28, y: py, width: pw, height: 22, rx: 2, fill: '#ece6d9', stroke: '#ddd6c7' });
+      var onTarget = Math.max(2.5, pw / D.fold);
+      g += U.e('rect', { x: 28, y: py, width: onTarget, height: 22, rx: 2, fill: '#2f6b53' });
+      g += U.t(28 + pw + 10, py + 16, '1 in ' + U.int(D.fold), 'svg-val');
+      g += U.t(28, py + 40, 'The dark sliver is the share of the primer molecules that match the real gene exactly.', 'svg-lab');
+      g += U.t(28, py + 56, 'The rest still prime, but less well, which is why the book pairs degenerate primers with a cDNA template (answer D1, p.\u00a0301).', 'svg-lab');
+
+      g += U.t(28, py + 84, 'Primer: ' + D.text, 'svg-base', 'start', { 'font-size': '11.5' });
+      g += U.t(28, py + 102, D.nt + ' bases long' +
+               (st.end === 'C' ? '; the real reverse primer is the reverse complement of this' : ''), 'svg-lab');
+
+      return U.e('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img',
+        'aria-label': 'A row of amino-acid cards, each showing its codon set and how many codons it has, with a bar showing what share of the synthesised primer pool matches the real gene.' }, g);
+    },
+
+    readouts: function (st) {
+      var pep = st.end === 'N' ? GE.Q1_PROTEIN.slice(0, st.nRes)
+                               : GE.Q1_PROTEIN.slice(GE.Q1_PROTEIN.length - st.nRes);
+      var D = GE.degenerate(pep);
+      return [
+        { k: 'Residues read', v: pep, u: '' },
+        { k: 'Primer length', v: D.nt, u: 'bases' },
+        { k: 'Degeneracy', v: U.int(D.fold), u: '-fold', key: true },
+        { k: 'On target', v: '1 in ' + U.int(D.fold), u: '' }
+      ];
+    },
+
+    compare: function (st) {
+      if (st.nRes !== 5) return { text: 'The book\u2019s worked primer reads five residues. Set k to 5 to compare with answer D1 (p.\u00a0301).', match: false };
+      var D = GE.degeneratePair(5);
+      if (st.end === 'N') return { text: 'Book D1 (p.\u00a0301) prints <b>ATG \u00b7 Acx \u00b7 GA(A/G) \u00b7 TA(T/C) \u00b7 AA(A/G)</b> for M-T-E-Y-K. Bench: <b>' +
+        D.forward.text + '</b>, <b>' + D.forward.fold + '-fold</b>. Same codon sets, same count.', match: true };
+      return { text: 'Book D1 (p.\u00a0301) prints <b>AA(A/G) \u00b7 TG(T/C) \u00b7 AT(T/C/A) \u00b7 AT(T/C/A) \u00b7 ATG</b> for K-C-I-I-M. Bench: <b>' +
+        D.reverse.text + '</b>, <b>' + D.reverse.fold + '-fold</b>. Same codon sets, same count. The book writes them on the coding strand; the primer you order is the reverse complement.', match: true };
+    }
+  };
+})();
+</script>
+<script>
+/* =====================================================================
+   BENCH 6 - the fusion ruler  (Ch.4 Q6c and Q7, p.106; App. C.4.2-3, p.285)
+   ===================================================================== */
+(function () {
+  var MARKERS = [250, 150, 100, 75, 50, 37, 25, 20, 15];   /* a generic marker set - added */
+
+  BENCHES.fusion = {
+    defaults: { mode: 'kda', partnerKDa: 53, partnerNt: 633, insertNt: 633, insertStop: false, linkerAa: 0 },
+    controls: [
+      { id: 'mode', type: 'select', label: 'What you know about the partner', sym: 'partner',
+        options: [['kda', 'its size in kDa (p53 is 53 kDa)'], ['nt', 'the length of its coding sequence']] },
+      { id: 'partnerKDa', type: 'range', label: 'Partner protein', sym: 'M\u209a', unit: 'kDa', min: 5, max: 120, step: 1,
+        showIf: function (st) { return st.mode === 'kda'; } },
+      { id: 'partnerNt', type: 'range', label: 'Partner coding sequence', sym: 'n\u209a', unit: 'nt', min: 150, max: 2400, step: 3,
+        showIf: function (st) { return st.mode === 'nt'; } },
+      { id: 'insertNt', type: 'range', label: 'The piece you fuse on', sym: 'n\u1d62', unit: 'nt', min: 0, max: 3000, step: 3 },
+      { id: 'insertStop', type: 'switch', label: 'That length includes the stop codon' },
+      { id: 'linkerAa', type: 'range', label: 'Linker', sym: 'L', unit: 'amino acids', min: 0, max: 20, step: 1 }
+    ],
+
+    render: function (st) {
+      var partner = st.mode === 'kda' ? { mode: 'kda', kDa: st.partnerKDa }
+                                      : { mode: 'nt', nt: st.partnerNt, stopIncluded: false };
+      var F = GE.fusion(partner, st.insertNt, st.insertStop, st.linkerAa);
+      var W = 720, H = 300, g = '';
+
+      /* the protein drawn as a rule, segment by segment */
+      var bx = 30, by = 78, bw = 420;
+      var tot = Math.max(F.totalKDa, 1);
+      var segs = [
+        { n: 'partner', k: F.partnerKDa, c: '#1d4e5f' },
+        { n: 'linker', k: F.linkerKDa, c: '#8c8678' },
+        { n: 'fused piece', k: F.insertKDa, c: '#a1431f' }
+      ].filter(function (s) { return s.k > 0.0001; });
+
+      g += U.t(20, 24, 'The fusion protein as one chain', 'svg-title');
+      g += U.t(20, 40, 'Each block is drawn in proportion to its mass; 110 Da per amino acid (App. C.4.2, p.\u00a0285)', 'svg-lab');
+      var x = bx;
+      segs.forEach(function (s) {
+        var w = bw * s.k / tot;
+        g += U.e('rect', { x: x, y: by, width: Math.max(2, w), height: 34, rx: 2, fill: s.c });
+        if (w > 58) {
+          g += U.t(x + w / 2, by + 15, s.n, 'svg-lab', 'middle', { fill: '#fff' });
+          g += U.t(x + w / 2, by + 28, s.k.toFixed(1) + ' kDa', 'svg-val', 'middle', { fill: '#fff', 'font-size': '11' });
+        }
+        x += w;
+      });
+      g += U.t(bx, by - 8, 'N', 'svg-lab') + U.t(bx + bw, by - 8, 'C', 'svg-lab', 'end');
+      g += U.t(bx, by + 56, 'Total ' + F.totalAa + ' amino acids \u00b7 ' + F.totalKDa.toFixed(1) + ' kDa', 'svg-val', 'start', { 'font-size': '13' });
+
+      if (st.insertNt % 3 !== 0) {
+        g += U.t(bx, by + 78, 'That coding length is not a whole number of codons:', 'svg-lab', 'start', { fill: '#a1431f' });
+        g += U.t(bx, by + 92, (st.insertNt % 3) + ' base(s) left over. The reading frame would shift.', 'svg-lab', 'start', { fill: '#a1431f' });
+      } else {
+        g += U.t(bx, by + 78, 'Codons divide evenly, so the reading frame holds.', 'svg-lab', 'start', { fill: '#2f6b53' });
+      }
+      g += U.t(bx, by + 112, 'The book\u2019s estimate is rough on purpose: it calls these', 'svg-lab');
+      g += U.t(bx, by + 126, '\u201ca rough estimate\u201d (App. C.4.3, p.\u00a0285). Real proteins also run', 'svg-lab');
+      g += U.t(bx, by + 140, 'at an apparent size that modification can change (\u00a74.9, p.\u00a0101).', 'svg-lab');
+
+      /* an SDS-PAGE lane */
+      var gx = 520, gw = 124, gt = 56, gb = 258;
+      function ypos(k) { return U.logPos(Math.max(10, Math.min(300, k)), 10, 300, gt, gb); }
+      g += U.e('rect', { x: gx, y: gt - 16, width: gw, height: gb - gt + 34, rx: 4, fill: '#2a2822' });
+      g += U.t(gx, gt - 24, 'SDS-PAGE', 'svg-title');
+      MARKERS.forEach(function (m) {
+        var yy = ypos(m);
+        g += U.e('rect', { x: gx + 8, y: yy - 2, width: 30, height: 4, rx: 1.4, fill: '#8e887a' });
+        g += U.t(gx - 6, yy + 3.5, m + '', 'svg-val', 'end', { fill: '#6d6758', 'font-size': '9.5' });
+      });
+      var byy = ypos(F.totalKDa);
+      g += U.e('rect', { x: gx + 54, y: byy - 3, width: 58, height: 6, rx: 2, fill: '#efe9dc' });
+      g += U.t(gx + gw + 8, byy + 3, F.totalKDa.toFixed(0) + ' kDa', 'svg-val', 'start', { fill: '#17160f', 'font-size': '10.5' });
+      var pyy = ypos(F.partnerKDa);
+      if (F.partnerKDa > 0.1 && Math.abs(pyy - byy) > 11) {
+        g += U.e('rect', { x: gx + 54, y: pyy - 2, width: 58, height: 4, rx: 2, fill: '#3f7f94' });
+        g += U.t(gx + gw + 8, pyy + 3, 'partner alone', 'svg-lab', 'start', { fill: '#6d6758', 'font-size': '9.5' });
+      }
+      g += U.t(gx - 52, gb + 30, 'markers: a generic set, not the book\u2019s', 'svg-lab', 'start', { fill: '#8c8678', 'font-size': '9' });
+
+      return U.e('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img',
+        'aria-label': 'A fusion protein drawn as blocks in proportion to mass, beside an SDS-PAGE lane showing where its band would run.' }, g);
+    },
+
+    readouts: function (st) {
+      var partner = st.mode === 'kda' ? { mode: 'kda', kDa: st.partnerKDa }
+                                      : { mode: 'nt', nt: st.partnerNt, stopIncluded: false };
+      var F = GE.fusion(partner, st.insertNt, st.insertStop, st.linkerAa);
+      return [
+        { k: 'Fused piece', v: F.insertAa, u: 'amino acids' },
+        { k: 'Fused piece', v: F.insertKDa.toFixed(1), u: 'kDa' },
+        { k: 'Partner', v: F.partnerKDa.toFixed(1), u: 'kDa' },
+        { k: 'Whole fusion', v: F.totalKDa.toFixed(1), u: 'kDa', key: true },
+        { k: 'Whole fusion', v: F.totalAa, u: 'amino acids' },
+        { k: 'Spare bases', v: F.insertRemainder, u: 'nt' }
+      ];
+    },
+
+    compare: function (st) {
+      if (st.mode === 'kda' && st.partnerKDa === 53 && st.insertNt === 633 && !st.insertStop && !st.linkerAa) {
+        var f = GE.fusion({ mode: 'kda', kDa: 53 }, 633, false, 0);
+        return { text: 'This is Ch.\u20094 Q6(c) (p.\u2009106): p53 at 53 kDa with the 633-nucleotide GST coding sequence. The bench gives <b>' +
+          f.totalKDa.toFixed(1) + ' kDa</b>. The book prints no answer to Q6, which carries no asterisk, so this is worked from the book\u2019s own conversions on p.\u2009285, not quoted from it.', match: true };
+      }
+      if (st.mode === 'nt' && st.partnerNt === 808 && st.insertNt === 900 && st.insertStop && !st.linkerAa) {
+        var f2 = GE.fusion({ mode: 'nt', nt: 808, stopIncluded: false }, 900, true, 0);
+        return { text: 'This is Ch.\u20094 Q7 (p.\u2009106): a GFP partner running from vector base 603 to base 1410, and a 900 bp insert. The bench gives <b>' +
+          f2.totalKDa.toFixed(1) + ' kDa</b>. Note that 603 to 1410 is 808 bases, which is not a whole number of codons: the book\u2019s two position ranges are one base apart from each other. Q7 carries no asterisk, so there is no printed answer.', match: true };
+      }
+      return { text: 'Two of the book\u2019s cases are preset: Q6(c) is 53 kDa with 633 nt, Q7 is an 808 nt partner with a 900 nt insert that includes its stop. Reset to land on Q6(c).', match: false };
+    }
+  };
+})();
+
+/* =====================================================================
+   BENCH 7 - the radiolabel bench  (Ch.3 Q4, p.78; App. C.10, pp.294-296)
+   ===================================================================== */
+(function () {
+  BENCHES.decay = {
+    defaults: { isotope: 'P-32', days: 0, start: 2 },
+    controls: [
+      { id: 'isotope', type: 'select', label: 'Radioisotope', sym: 'isotope',
+        options: [['P-32', '\u00b3\u00b2P \u00b7 14.3 days'], ['P-33', '\u00b3\u00b3P \u00b7 25 days'],
+                  ['S-35', '\u00b3\u2075S \u00b7 87.4 days'], ['H-3', '\u00b3H \u00b7 12.3 years'],
+                  ['C-14', '\u00b9\u2074C \u00b7 5730 years']] },
+      { id: 'days', type: 'range', label: 'Days since the reference date', sym: 't', unit: 'days', min: 0, max: 120, step: 1 },
+      { id: 'start', type: 'range', label: 'Activity on the reference date', sym: 'A\u2080', unit: 'mCi/ml', min: 0.5, max: 15, step: 0.5 }
+    ],
+
+    render: function (st) {
+      var D = GE.decay(st.isotope, st.days, st.start);
+      var W = 720, H = 314, g = '';
+
+      /* the vial */
+      var vx = 48, vy = 60, vw = 76, vh = 150;
+      g += U.t(20, 24, 'What is left in the vial', 'svg-title');
+      g += U.e('rect', { x: vx, y: vy, width: vw, height: vh, rx: 6, fill: '#fff', stroke: '#6d6758', 'stroke-width': 1.6 });
+      var fh = Math.max(1.5, vh * D.fraction);
+      g += U.e('rect', { x: vx + 2, y: vy + vh - fh, width: vw - 4, height: fh, rx: 4, fill: '#1d4e5f', 'fill-opacity': .82 });
+      g += U.t(vx + vw / 2, vy + vh + 20, (100 * D.fraction).toFixed(1) + '% of day 0', 'svg-val', 'middle');
+      g += U.t(vx + vw / 2, vy - 10, D.isotope.label, 'svg-base', 'middle', { 'font-size': '16', 'font-weight': '700' });
+
+      /* the decay curve */
+      var cx = 200, cy = 60, cw = 340, ch = 150;
+      g += U.e('rect', { x: cx, y: cy, width: cw, height: ch, fill: '#fdfcf8', stroke: '#ddd6c7' });
+      var maxDays = 120, pts = [];
+      for (var d = 0; d <= maxDays; d++) {
+        var f = Math.pow(2, -d / D.halfLifeDays);
+        pts.push((cx + cw * d / maxDays).toFixed(1) + ',' + (cy + ch - ch * f).toFixed(1));
+      }
+      g += U.e('polyline', { points: pts.join(' '), fill: 'none', stroke: '#1d4e5f', 'stroke-width': 2 });
+      [[1, '50%'], [2, '25%'], [3, '12.5%']].forEach(function (p) {
+        var hd = D.halfLifeDays * p[0];
+        if (hd > maxDays) return;
+        var px = cx + cw * hd / maxDays, py = cy + ch - ch * Math.pow(2, -p[0]);
+        g += U.e('line', { x1: px, y1: py, x2: px, y2: cy + ch, stroke: '#ddd6c7', 'stroke-dasharray': '3 3' });
+        g += U.t(px, cy + ch + 13, p[1], 'svg-lab', 'middle');
+      });
+      var mx2 = cx + cw * Math.min(st.days, maxDays) / maxDays;
+      g += U.e('line', { x1: mx2, y1: cy, x2: mx2, y2: cy + ch, stroke: '#a1431f', 'stroke-width': 1.6 });
+      g += U.e('circle', { cx: mx2, cy: cy + ch - ch * D.fraction, r: 4, fill: '#a1431f' });
+      g += U.t(cx, cy - 8, 'Activity against time \u00b7 ' + maxDays + ' days across', 'svg-lab');
+      g += U.t(cx + cw, cy - 8, 'half-life ' + (D.halfLifeDays > 400
+               ? (D.halfLifeDays / 365.25).toFixed(1) + ' years' : D.halfLifeDays + ' days'), 'svg-lab', 'end');
+      g += U.t(cx, cy + ch + 30, 'Dashed lines mark one, two and three half-lives.', 'svg-lab');
+
+      /* units panel */
+      g += U.t(576, 74, 'Now', 'svg-title');
+      g += U.t(576, 94, D.mCiPerMl.toFixed(3) + ' mCi/ml', 'svg-val');
+      g += U.t(576, 112, U.q(D.bqPerMl / 1e6, 1) + ' MBq/ml', 'svg-val');
+      g += U.t(576, 136, 'Book: 1 Bq = 2.7 \u00d7 10\u207b\u00b9\u00b9 Ci', 'svg-lab');
+      g += U.t(576, 150, '(p.\u00a0295), 1 Bq = 1 decay/s', 'svg-lab');
+      g += U.t(576, 176, 'Down to 10% after', 'svg-lab');
+      g += U.t(576, 192, D.daysTo10pct > 400 ? (D.daysTo10pct / 365.25).toFixed(1) + ' years'
+                                             : D.daysTo10pct.toFixed(0) + ' days', 'svg-val');
+      g += U.e('line', { x1: 20, y1: 268, x2: 700, y2: 268, stroke: '#ece6d9' });
+      g += U.t(20, 288, 'Dose, shielding, monitoring and disposal are set by law and by your institution.', 'svg-lab', 'start', { fill: '#a1431f' });
+      g += U.t(20, 304, 'This bench models decay only. It is not radiation-safety guidance.', 'svg-lab', 'start', { fill: '#a1431f' });
+
+      return U.e('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img',
+        'aria-label': 'A vial whose contents fall as the isotope decays, beside a curve of activity against time marked at one, two and three half-lives.' }, g);
+    },
+
+    readouts: function (st) {
+      var D = GE.decay(st.isotope, st.days, st.start);
+      return [
+        { k: 'Fraction left', v: (100 * D.fraction).toFixed(1), u: '%' , key: true },
+        { k: 'Activity now', v: D.mCiPerMl.toFixed(3), u: 'mCi/ml' },
+        { k: 'Half-lives elapsed', v: D.halvings.toFixed(2), u: '' },
+        { k: 'In SI units', v: U.n(D.bqPerMl / 1e6, 1), u: 'MBq/ml' },
+        { k: 'Half-life', v: D.halfLifeDays > 400 ? (D.halfLifeDays / 365.25).toFixed(1) : D.halfLifeDays,
+          u: D.halfLifeDays > 400 ? 'years' : 'days' }
+      ];
+    },
+
+    compare: function (st) {
+      var D = GE.decay(st.isotope, st.days, st.start);
+      var base = 'Table C.9 (p.\u2009295) gives \u00b3\u00b2P 14.3 days, \u00b3\u00b3P 25 days, \u00b3\u2075S 87.4 days, \u00b3H 12.3 years and \u00b9\u2074C 5730 years, all \u03b2 emitters. ';
+      if (st.isotope === 'P-32' && Math.abs(st.start - 2) < 1e-9) {
+        base += 'Your 2 mCi/ml is the \u03b3-\u00b3\u00b2P-ATP stock in Table C.10 (p.\u2009296), the one Ch.\u20093 Q4 (p.\u200978) calls for. ';
+      }
+      if (Math.abs(st.days - D.halfLifeDays) < 0.51) base += 'You are one half-life out, so the bench reads ' + (100 * D.fraction).toFixed(1) + '%. Half, as it must.';
+      else base += 'The book prints no worked decay sum; the half-lives are its, the arithmetic is the lesson\u2019s.';
+      return { text: base, match: st.isotope === 'P-32' };
+    }
+  };
+})();
+
+/* =====================================================================
+   BENCH 8 - the plaque plate  (Ch.7 7.1.4, pp.152-154, Fig. 7.2)  ADDED
+   ===================================================================== */
+(function () {
+  function rng(seed) { var s = seed % 2147483647; if (s <= 0) s += 2147483646;
+    return function () { s = s * 16807 % 2147483647; return (s - 1) / 2147483646; }; }
+
+  BENCHES.plaque = {
+    caption: 'Up to 160 plaques are drawn on the plate. The count beside it is the real one.',
+    defaults: { plaques: 42, dilExp: -5, volume: 0.1, cells: 500000, moi: 1 },
+    controls: [
+      { id: 'dilExp', type: 'range', label: 'Dilution you plated', sym: '10\u207f', unit: 'exponent n', min: -8, max: -1, step: 1 },
+      { id: 'plaques', type: 'range', label: 'Plaques you counted', sym: 'N', unit: 'plaques', min: 0, max: 300, step: 1 },
+      { id: 'volume', type: 'range', label: 'Volume you put on the well', sym: 'V', unit: 'ml', min: 0.05, max: 1, step: 0.05 },
+      { id: 'cells', type: 'range', label: 'Cells in the dish to infect', sym: 'n\u1d9c', unit: 'cells', min: 50000, max: 5000000, step: 50000 },
+      { id: 'moi', type: 'range', label: 'Virus particles per cell', sym: 'MOI', unit: 'PFU per cell', min: 0.1, max: 10, step: 0.1 }
+    ],
+
+    render: function (st) {
+      var T = GE.titre(st.plaques, st.dilExp, st.volume);
+      var I = GE.infection(T.pfuPerMl, st.cells, st.moi);
+      var W = 720, H = 290, g = '';
+
+      /* the well */
+      var ox = 118, oy = 136, R = 92;
+      g += U.t(20, 24, 'One well of the plaque assay', 'svg-title');
+      g += U.e('circle', { cx: ox, cy: oy, r: R, fill: '#cfd8cd', stroke: '#6d6758', 'stroke-width': 2 });
+      g += U.e('circle', { cx: ox, cy: oy, r: R - 7, fill: '#dfe6dc', stroke: 'none' });
+      var rand = rng(st.plaques * 131 + st.dilExp * 7 + 17);
+      var drawn = Math.min(st.plaques, 160);
+      for (var i = 0; i < drawn; i++) {
+        var a = rand() * Math.PI * 2, rr = Math.sqrt(rand()) * (R - 16);
+        g += U.e('circle', { cx: ox + rr * Math.cos(a), cy: oy + rr * Math.sin(a), r: 3.4,
+                             fill: '#fbfaf7', stroke: '#8c8678', 'stroke-width': .7 });
+      }
+      g += U.t(ox, oy + R + 20, st.plaques + ' plaque' + (st.plaques === 1 ? '' : 's') +
+               (drawn < st.plaques ? ' (160 drawn)' : ''), 'svg-val', 'middle');
+      g += U.t(ox, oy + R + 36, T.countable ? 'inside the countable range'
+                                            : 'outside a countable range: replate', 'svg-lab', 'middle',
+               { fill: T.countable ? '#2f6b53' : '#a1431f' });
+
+      /* the dilution series */
+      var sx = 252, sy = 60;
+      g += U.t(sx, sy - 18, 'Serial dilution, as in Figure 7.2 (p.\u00a0154)', 'svg-title');
+      for (var k = 1; k <= 8; k++) {
+        var x = sx + (k - 1) * 30, on = (-k) === st.dilExp;
+        g += U.e('rect', { x: x, y: sy, width: 22, height: 34, rx: 2,
+                           fill: on ? '#1d4e5f' : '#ece6d9', stroke: on ? '#1d4e5f' : '#ddd6c7' });
+        g += U.t(x + 11, sy + 48, '\u207b' + k, 'svg-val', 'middle', { 'font-size': '10', fill: on ? '#1d4e5f' : '#6d6758' });
+      }
+      g += U.t(sx, sy + 66, '1 in 10 each step: the book shows 1 in 100, 1 in 1000 and so on.', 'svg-lab');
+
+      /* the sum */
+      var ay = 150;
+      g += U.t(sx, ay, 'Titre', 'svg-title');
+      g += U.t(sx, ay + 20, st.plaques + ' \u00f7 (' + st.volume.toFixed(2) + ' ml \u00d7 10' + U.sup(st.dilExp) + ')', 'svg-val');
+      g += U.t(sx, ay + 40, '= ' + U.sci(T.pfuPerMl) + ' PFU/ml', 'svg-val', 'start', { 'font-size': '13' });
+      g += U.t(sx, ay + 70, 'To hit ' + st.moi.toFixed(1) + ' PFU per cell on ' + U.int(st.cells) + ' cells:', 'svg-lab');
+      g += U.t(sx, ay + 90, isFinite(I.volumeUl) ? 'add ' + I.volumeUl.toFixed(1) + ' \u00b5l of stock'
+                                                 : 'no virus in the stock, so no volume will do it', 'svg-val', 'start',
+               { 'font-size': '13', fill: isFinite(I.volumeUl) ? '#17160f' : '#a1431f' });
+      if (isFinite(I.volumeUl) && I.volumeUl > 500)
+        g += U.t(sx, ay + 110, 'That is more than half a millilitre. Concentrate the stock.', 'svg-lab', 'start', { fill: '#a1431f' });
+
+      return U.e('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img',
+        'aria-label': 'A well of confluent cells with plaques scattered on it, a row of dilution tubes with the plated one marked, and the titre worked out beside them.' }, g);
+    },
+
+    readouts: function (st) {
+      var T = GE.titre(st.plaques, st.dilExp, st.volume);
+      var I = GE.infection(T.pfuPerMl, st.cells, st.moi);
+      return [
+        { k: 'Titre', v: U.n(T.pfuPerMl, 2), u: 'PFU/ml', key: true },
+        { k: 'Countable plate?', v: T.countable ? 'yes' : 'no', u: '' },
+        { k: 'Virus needed', v: U.n(I.pfuNeeded, 0), u: 'PFU' },
+        { k: 'Stock to add', v: isFinite(I.volumeUl) ? I.volumeUl.toFixed(1) : '\u2014', u: '\u00b5l' }
+      ];
+    },
+
+    compare: function (st) {
+      return { text: '<span class="pill added">added</span> The book describes the plaque assay and the serial dilution in \u00a77.1.4 (pp.\u00a0153\u2013154) and draws it in Figure\u00a07.2, but prints no plaque counts and no titre. Every number on this bench was chosen for the lesson. The multiplicity of infection is not a term the book uses either.', match: false };
+    }
+  };
+})();
+</script>
+<script>
+/* ===== PROBLEMS 1-4 ===== */
+
+PROBLEMS.push({
+  id: 'p1', bench: 'cutpaste',
+  title: 'A cut you cannot cut again',
+  short: 'Fill in a sticky end, rejoin it, and watch the site change',
+  cite: 'Chapter\u00a02, Q1, p.\u00a055 \u00b7 answer D1, p.\u00a0297 \u00b7 star activity \u00a72.1.7, p.\u00a014',
+
+  problem:
+    '<p>A plasmid carries this stretch, of which only one strand is written out:</p>' +
+    '<p class="seqblock">5\u2032-ATGCTAGCAG<b>AATTC</b>TAGCTACGAT</p>' +
+    '<p>There is a single EcoRI site in it. The question walks you through four operations: cut the plasmid at that site, fill in the single-stranded overhangs with DNA polymerase, ligate the ends back together, and put the plasmid back into bacteria. Then you split the product into three tubes and digest each with a different enzyme: XmnI, which reads GAANN\u2193NNTTC; Tsp509I, which reads \u2193AATT; and AseI, which reads AT\u2193TAAT. What comes out of each tube?</p>' +
+    '<p>The bench below runs the four operations as three switches, then digests the result with whichever enzyme you pick.</p>',
+
+  predict: {
+    q: 'Filling in the overhangs and rejoining the two blunt ends adds four bases. What becomes of the EcoRI site?',
+    opts: [
+      { t: 'Nothing changes. EcoRI will still cut it.', ok: false,
+        why: 'Four extra bases land inside the old site, so the six-base palindrome EcoRI reads is no longer there.' },
+      { t: 'The EcoRI site is gone, and a longer sequence stands where it was.', ok: true,
+        why: 'GAATTC becomes GAATTAATTC. Nothing reads GAATTC any more, but three other enzymes now have something to read.' },
+      { t: 'The DNA ends up four bases shorter.', ok: false,
+        why: 'Filling in adds bases; it does not take them away. Watch the length readout as you switch the fill-in step on.' }
+    ]
+  },
+
+  theory:
+    '<p>EcoRI cuts between the G and the first A on each strand. Because the site is a palindrome, the two cuts sit four bases apart and leave a four-base single-stranded tail on each fragment, a <b>5\u2032-AATT overhang</b>, or sticky end. Left alone, two such ends find each other and the original site comes straight back. That is the first thing to try on the bench: cut, do not fill in, ligate.</p>' +
+    '<p>A DNA polymerase changes that. It works on the recessed 3\u2032 end and copies the overhang, so each fragment ends up <b>blunt</b> and four bases longer. The book treats polymerases, ligases and phosphatases together as the modifying enzymes of \u00a72.3 (p.\u00a039). Blunt ends have no sequence preference, so T4 DNA ligase will join them, though the book notes this needs more enzyme and a working temperature of 16\u00a0\u00b0C, where sticky ends are easier (\u00a72.3.2, p.\u00a045).</p>' +
+    '<p>Join the two filled ends and the four bases that were the overhang appear <i>twice</i>:</p>' +
+    '<p class="seqblock">G AATT  +  AATT C   \u2192   G AATT AATT C</p>' +
+    '<p>GAATTAATTC is ten bases long. EcoRI cannot read it. But it contains GAANNNNTTC, which XmnI reads, and ATTAAT, which AseI reads, and AATT, which Tsp509I reads, twice over.</p>' +
+    '<p><b>Where the bench and the book differ.</b> The bench finds two Tsp509I sites in GAATTAATTC and so reports <code>G AATT AATTC</code>. The book\u2019s answer D1 (p.\u00a0297) prints <code>G AATTC</code> for that tube, which is what Tsp509I would give on the <i>original</i> GAATTC, before the fill-in. Its other two answers, for XmnI and AseI, are worked on the filled-in sequence and the bench matches both exactly. Treat the Tsp509I line as a slip in the printed answer; count the AATTs on the bench and see for yourself.</p>' +
+    '<p><b>A condition the book insists on.</b> Everything above assumes a standard buffer. Under high pH, low ionic strength, organic solvents such as glycerol or DMSO, a non-standard ion such as Mn\u00b2\u207a in place of Mg\u00b2\u207a, or simply too long an incubation, an enzyme may cut sequences that differ from its motif by one or two bases. That is <b>star activity</b> (\u00a72.1.7, p.\u00a014). The switch on the bench turns EcoRI into EcoRI*, which reads NAATTN, and the site you thought you had destroyed is cut twice.</p>',
+
+  symbols: [
+    ['5\u2032-AATT', 'the four-base single-stranded tail EcoRI leaves on each fragment'],
+    ['\u2193', 'where the enzyme cuts, written inside its recognition motif'],
+    ['N', 'any base; XmnI does not care what sits in the middle of its site'],
+    ['EcoRI*', 'EcoRI under non-standard conditions, reading NAATTN instead of GAATTC']
+  ],
+
+  work: function (st) {
+    var seq = GE.buildQ1Sequence({ cut: st.cut, fillIn: st.fillIn, ligate: st.ligate }).seq;
+    var steps = [
+      { t: 'The plasmid as it arrives carries GAATTC at bases 10 to 15 of the stretch printed in the question.',
+        eq: 'ATGCTAGCAG | AATTC TAGCTACGAT' }
+    ];
+    if (!st.cut) { steps.push({ t: 'Nothing has been done to it yet. Switch step 1 on.' }); return steps; }
+    steps.push({ t: 'EcoRI cuts the top strand after the G and the bottom strand four bases further along, leaving 5\u2032-AATT on each piece.',
+                 eq: '...GCAG            AATTC...\n...CGTCTTAA            G...' });
+    if (!st.fillIn) {
+      steps.push({ t: st.ligate
+        ? 'Without a fill-in step the two sticky ends simply pair up again and ligase seals them. You are back where you started, site and all.'
+        : 'Without a fill-in step the two fragments sit there with their overhangs exposed.' });
+    } else {
+      steps.push({ t: 'DNA polymerase copies each overhang onto the recessed 3\u2032 end. Both fragments are now blunt and four bases longer than they were.',
+                   eq: '...GCAGAATT     AATTC...\n...CGTCTTAA     TTAAG...' });
+      if (st.ligate) steps.push({ t: 'Blunt ligation puts the two together. The four bases of the overhang now appear twice.',
+                                  eq: 'G AATT + AATT C  \u2192  GAATTAATTC', res: true });
+    }
+    if (seq) steps.push({ t: 'The product is ' + seq.length + ' bases long, against 25 at the start.',
+                          eq: seq, res: true });
+    if (st.enzyme !== 'none' && seq) {
+      var d = GE.digest(seq, st.enzyme, st.star);
+      var pat = (st.star && GE.ENZYMES[st.enzyme].star) ? GE.ENZYMES[st.enzyme].star : GE.ENZYMES[st.enzyme].site;
+      steps.push({ t: st.enzyme + (st.star && GE.ENZYMES[st.enzyme].star ? '*' : '') + ' reads ' + pat + '. In this sequence that motif turns up ' +
+        d.sites.length + ' time' + (d.sites.length === 1 ? '' : 's') + ', giving ' + d.cuts.length + ' cut' +
+        (d.cuts.length === 1 ? '' : 's') + ' and ' + d.fragments.length + ' fragment' + (d.fragments.length === 1 ? '' : 's') + '.',
+        eq: d.fragments.join('  /  '), res: true });
+    }
+    return steps;
+  },
+
+  check: {
+    q: 'Take a different plasmid and a different enzyme. BamHI reads G\u2193GATCC and leaves 5\u2032-GATC overhangs. You cut it, fill in, and ligate the blunt ends. What sits at the join?',
+    opts: [
+      { t: 'GGATCC again. BamHI will still cut it.', ok: false,
+        why: 'That is what happens if you skip the fill-in and let the sticky ends re-anneal. Once they are filled in, the four bases of the overhang are present on both pieces and both survive the join.' },
+      { t: 'GGATCGATCC. BamHI no longer cuts, and an ATCGAT site has appeared.', ok: true,
+        why: 'Exactly the same arithmetic as the bench: G + GATC joined to GATC + C. BamHI\u2019s six-base palindrome is broken, and ATCGAT now sits in the middle of it: the motif ClaI reads, AT\u2193CGAT.' },
+      { t: 'GGATCC with four bases deleted from one side.', ok: false,
+        why: 'A polymerase fill-in adds; it is the opposite of chewing an end back. The product is four bases longer than the uncut plasmid.' }
+    ]
+  },
+
+  recap: 'Cutting and rejoining is not always reversible. Fill in a sticky end before you ligate and the overhang is duplicated: the old site goes, a longer sequence takes its place, and other enzymes can read what is now there. Star activity can undo that certainty altogether.',
+  next: 'Next: the same enzymes used the other way round, not to change DNA but to measure it.'
+});
+
+
+PROBLEMS.push({
+  id: 'p2', bench: 'gelmap',
+  title: 'Where are the two sites?',
+  short: 'Read a restriction map off a gel',
+  cite: 'Chapter\u00a02, Q2, pp.\u00a055\u201356 \u00b7 answer D2, p.\u00a0297 \u00b7 agarose gels App.\u00a0A.1, p.\u00a0257',
+
+  problem:
+    '<p>A 1000 bp fragment cut out by EcoRI carries a gene you are interested in. Before anything else, you want to know where the other sites in it are. You run four digests of that fragment side by side on an agarose gel: uncut, HindIII alone, SmaI alone, and the two together.</p>' +
+    '<p>The gel printed with the question shows the uncut fragment at 1000 bp; the HindIII lane at 700 and 300; the SmaI lane at 800 and 200; and the double digest at 500, 300 and 200. Draw the map: how far apart are the HindIII, SmaI and EcoRI sites?</p>' +
+    '<p>On the bench the two sliders move the sites. The gel redraws itself from wherever you put them. Put them where the book\u2019s gel says they are.</p>',
+
+  predict: {
+    q: 'HindIII on its own cuts the 1000 bp fragment into 700 and 300. Where is the HindIII site?',
+    opts: [
+      { t: '300 bases from one end, but which end cannot be told from this lane alone.', ok: true,
+        why: 'One cut gives two pieces whose lengths are the two distances to the ends. 300 and 700 means the cut is 300 from one end and 700 from the other. Nothing in the lane says which is which.' },
+      { t: '500 bases in, halfway along.', ok: false,
+        why: 'A cut halfway along would give two 500 bp pieces and a single band, not two.' },
+      { t: '200 bases from one end.', ok: false,
+        why: 'That is the SmaI lane. A cut 200 in would give 200 and 800.' }
+    ]
+  },
+
+  theory:
+    '<p>Agarose separates DNA by length: the shorter the fragment, the faster it travels (App.\u00a0A.1, p.\u00a0257). A ladder of known lengths in the first lane turns distance travelled into base pairs. The book notes agarose suits fragments <b>over about 100 base pairs</b>; below that you need acrylamide. The bench marks any band it draws under 100 bp for that reason.</p>' +
+    '<p>Restriction mapping (\u00a72.1.8, p.\u00a015) is arithmetic on those lengths. Three rules do all the work:</p>' +
+    '<ul><li><b>One cut in a linear fragment gives two pieces</b>, and their lengths are the two distances from the cut to the ends. So HindIII at 700 + 300 sits 300 from one end.</li>' +
+    '<li><b>Two cuts give three pieces</b>, and the middle piece is the distance between the two sites. The double digest shows 500, so HindIII and SmaI are 500 apart.</li>' +
+    '<li><b>Every lane must add up to 1000</b>, because nothing is lost. 700 + 300, 800 + 200, 500 + 300 + 200, all 1000.</li></ul>' +
+    '<p>Put those together. HindIII is 300 from an end; SmaI is 200 from an end; they are 500 apart; and 300 + 500 + 200 = 1000. The only way to fit that is with the two sites at opposite ends of the fragment, 300 in from one and 200 in from the other. That is the book\u2019s answer D2 (p.\u00a0297): EcoRI \u00b7 300 bp \u00b7 HindIII \u00b7 500 bp \u00b7 SmaI \u00b7 200 bp \u00b7 EcoRI.</p>' +
+    '<p>A gel cannot tell you which end is which, so the mirror image (HindIII 700 in and SmaI 800 in) produces exactly the same four lanes. The bench accepts both and says so. To break the tie you would need something that marks one end, such as a probe against a known sequence.</p>',
+
+  symbols: [
+    ['h', 'distance in base pairs from the left-hand EcoRI end to the HindIII site'],
+    ['s', 'the same, for the SmaI site'],
+    ['1000 bp', 'the whole EcoRI fragment; every lane must add up to this'],
+    ['100 bp ladder', 'the reference lane, with a rung every 100 bases']
+  ],
+
+  work: function (st) {
+    var L = GE.mapLanes(st.hindIII, st.smaI);
+    var lo = Math.min(st.hindIII, st.smaI), hi = Math.max(st.hindIII, st.smaI);
+    return [
+      { t: 'HindIII alone cuts once, at ' + st.hindIII + '. The two pieces are the two distances to the ends.',
+        eq: st.hindIII + '  and  1000 \u2212 ' + st.hindIII + ' = ' + (1000 - st.hindIII) + ' bp' },
+      { t: 'SmaI alone cuts once, at ' + st.smaI + '.',
+        eq: st.smaI + '  and  1000 \u2212 ' + st.smaI + ' = ' + (1000 - st.smaI) + ' bp' },
+      { t: 'Both together cut twice, so there are three pieces: to the first site, between the sites, and on to the far end.',
+        eq: lo + '  |  ' + (hi - lo) + '  |  ' + (1000 - hi) + ' bp', res: true },
+      { t: 'Check the sum. Nothing can go missing.',
+        eq: L.both.join(' + ') + ' = ' + L.both.reduce(function (a, b) { return a + b; }, 0) + ' bp', res: true },
+      { t: 'The book\u2019s gel wants 700 + 300, 800 + 200 and 500 + 300 + 200. ' +
+           (GE.matchesBookGel(st.hindIII, st.smaI) ? 'Yours matches.' : 'Yours does not match yet.') }
+    ];
+  },
+
+  check: {
+    q: 'Take the book\u2019s map. A third enzyme cuts the uncut 1000 bp fragment once, giving 600 and 400. If you now digest with all three enzymes at once, which band of the HindIII/SmaI double digest disappears?',
+    opts: [
+      { t: 'The 300 bp band.', ok: false,
+        why: 'The 300 bp piece runs from an EcoRI end to the HindIII site, bases 0 to 300 on the book\u2019s map. A cut at 400, or at 600, lies outside it.' },
+      { t: 'The 500 bp band.', ok: true,
+        why: 'The 500 bp piece lies between the two sites, bases 300 to 800. The new site is either 400 or 600 bases in, depending on which end you count from, and both of those fall inside 300 to 800. Either way it is the middle band that splits.' },
+      { t: 'The 200 bp band.', ok: false,
+        why: 'The 200 bp piece runs from the SmaI site to the far EcoRI end, bases 800 to 1000. Neither 400 nor 600 reaches it.' },
+      { t: 'You cannot tell, because the gel does not say which end is which.', ok: false,
+        why: 'Normally that ambiguity does bite, but not here. Both candidate positions, 400 and 600, fall inside the 300-to-800 stretch, so the answer is the same whichever way round the fragment is.' }
+    ]
+  },
+
+  recap: 'A gel gives you lengths; a map is what you build out of them. Single digests fix distances to the ends, the double digest fixes the distance between sites, and the sum has to come back to the whole fragment. What a gel cannot give you is orientation.',
+  next: 'Next: having mapped the vector and the insert, you have to get the right number of each into one tube.'
+});
+
+
+PROBLEMS.push({
+  id: 'p3', bench: 'ligation',
+  title: 'Equal weights are not equal numbers',
+  short: 'Turn a molar ratio into something you can weigh',
+  cite: 'Chapter\u00a02, Q12, pp.\u00a059\u201360 \u00b7 answer D12, p.\u00a0300 \u00b7 ratio rule \u00a72.3.2, p.\u00a045 \u00b7 conversions App.\u00a0C.4.3, p.\u00a0285',
+
+  problem:
+    '<p>You are cloning a 500 bp insert into a 5000 bp vector. The ligation wants more insert molecules than vector molecules: the question asks for a vector-to-insert ratio of 1\u00a0:\u00a05. You have 0.5\u00a0\u00b5g of cut vector. How much insert do you put in the tube?</p>' +
+    '<p>You cannot weigh molecules. You weigh micrograms. The bench converts between the two, and shows both pans of the balance at once.</p>',
+
+  predict: {
+    q: 'You weigh out 0.5\u00a0\u00b5g of the vector and 0.5\u00a0\u00b5g of the insert. What molar ratio have you made?',
+    opts: [
+      { t: '1\u00a0:\u00a01. Equal weights, equal numbers.', ok: false,
+        why: 'Only if the two were the same length. A vector molecule here weighs ten times what an insert molecule weighs, so the same mass of it contains a tenth as many molecules.' },
+      { t: '1\u00a0:\u00a010. Ten insert molecules for every vector.', ok: true,
+        why: 'This is the book\u2019s answer D12 (p.\u00a0300) word for word: the vector is ten times the length, so equal weights already mean ten times as many insert molecules.' },
+      { t: '10\u00a0:\u00a01. Ten vectors for every insert.', ok: false,
+        why: 'The wrong way round. The shorter molecule is the one you get more of per microgram.' }
+    ]
+  },
+
+  theory:
+    '<p>A DNA molecule\u2019s mass is set by its length. The book gives the conversion twice over (App.\u00a0C.4.3, p.\u00a0285): <b>1\u00a0kb of double-stranded DNA is 6.6\u00a0\u00d7\u00a010\u2075\u00a0Da</b>, which is 660\u00a0Da per base pair, and <b>1\u00a0pmol of 1\u00a0kb DNA weighs 0.66\u00a0\u00b5g</b>. The two say the same thing. From either of them,</p>' +
+    '<p class="seqblock">pmol = mass in \u00b5g \u00f7 (0.66 \u00d7 length in kb)</p>' +
+    '<p>Turn that round and the ratio you want becomes a mass you can weigh:</p>' +
+    '<p class="seqblock">insert mass = vector mass \u00d7 R \u00d7 (insert length \u00f7 vector length)</p>' +
+    '<p>where R is the number of insert molecules you want per vector molecule. The length term is the whole point. Drop it, and you have weighed out the wrong reaction.</p>' +
+    '<p>Set R to 1 and the formula tells you something worth remembering: at equal weights, the molar ratio is just the <b>length ratio</b>. A 500 bp insert and a 5000 bp vector at equal weights is 1\u00a0:\u00a010 on its own, with no arithmetic at all. That is exactly what answer D12 says.</p>' +
+    '<p><b>Why not simply use more insert?</b> The book sets the target: <b>\u201cthe recommended ratio for a ligation reaction is 1 molecule of vector to 3 or 5 molecules of insert\u201d</b> (\u00a72.3.2, p.\u00a045). Too little insert and the vector closes on itself; too much and inserts ligate head to tail into tandem repeats. The bench marks whether your R is inside that range. The book is blunt about what follows even when it is: ligation \u201cis an enzymatic reaction and thus it will not be 100% efficient, regardless of the vector-to-insert ratio used\u201d, so the tube always holds a mixture: unligated pieces, correct joins, wrong joins, self-ligated vector and tandem inserts. Two different enzymes on the two ends prevent the insert going in backwards; phosphatase on the vector stops it closing on itself (\u00a72.3.3, p.\u00a047).</p>',
+
+  symbols: [
+    ['L\u1d65, L\u1d62', 'length of the vector and of the insert, in base pairs'],
+    ['m\u1d65, m\u1d62', 'mass of each weighed into the tube, in micrograms'],
+    ['R', 'insert molecules per vector molecule; the 5 in \u201c1\u00a0:\u00a05\u201d'],
+    ['660 Da/bp', 'average mass of one base pair of double-stranded DNA (App.\u00a0C.4.3)'],
+    ['pmol', 'picomole; 6.022\u00a0\u00d7\u00a010\u00b9\u00b9 molecules']
+  ],
+
+  work: function (st) {
+    var r = GE.ligation(st.vectorBp, st.insertBp, st.vectorUg, st.ratio);
+    return [
+      { t: 'How heavy is one molecule of each?',
+        eq: 'vector  ' + st.vectorBp + ' bp \u00d7 660 Da = ' + U.int(r.vectorMW) + ' Da\n' +
+            'insert  ' + st.insertBp + ' bp \u00d7 660 Da = ' + U.int(r.insertMW) + ' Da' },
+      { t: 'How many molecules are in the vector you weighed out?',
+        eq: st.vectorUg.toFixed(2) + ' \u00b5g \u00f7 (0.66 \u00d7 ' + (st.vectorBp / 1000).toFixed(2) + ' kb) = ' + r.vectorPmol.toFixed(3) + ' pmol' },
+      { t: 'You want R times that many insert molecules.',
+        eq: r.vectorPmol.toFixed(3) + ' pmol \u00d7 ' + st.ratio + ' = ' + r.insertPmol.toFixed(3) + ' pmol of insert' },
+      { t: 'Weigh that out.',
+        eq: r.insertPmol.toFixed(3) + ' pmol \u00d7 0.66 \u00d7 ' + (st.insertBp / 1000).toFixed(3) + ' kb = ' + r.insertUg.toFixed(3) + ' \u00b5g', res: true },
+      { t: 'The shortcut, with no picomoles in it at all: at equal weights this pair is already 1\u00a0:\u00a0' +
+           r.equalMassRatio.toFixed(1) + ', so scale from there.',
+        eq: st.vectorUg.toFixed(2) + ' \u00b5g \u00d7 ' + st.ratio + ' \u00d7 (' + st.insertBp + ' \u00f7 ' + st.vectorBp + ') = ' + r.insertUg.toFixed(3) + ' \u00b5g', res: true },
+      { t: r.inBookRange ? 'R = ' + st.ratio + ' is inside the 1\u00a0:\u00a03 to 1\u00a0:\u00a05 the book recommends (p.\u00a045).'
+                         : 'R = ' + st.ratio + ' is outside the 1\u00a0:\u00a03 to 1\u00a0:\u00a05 the book recommends (p.\u00a045). ' +
+                           (st.ratio < 3 ? 'Too little insert favours the vector closing on itself.'
+                                         : 'Too much insert favours tandem repeats.') }
+    ];
+  },
+
+  check: {
+    q: 'The next question in the book (Q13, p.\u00a060) uses a 300 bp insert and a 2400 bp vector, and asks for 1\u00a0:\u00a08. If you take 0.4\u00a0\u00b5g of that vector, how much insert do you need?',
+    opts: [
+      { t: '0.05 \u00b5g', ok: false,
+        why: 'That is 0.4 divided by 8. You multiply by the ratio and then scale down by the length ratio, and here the two cancel.' },
+      { t: '0.4 \u00b5g, the same weight as the vector.', ok: true,
+        why: '0.4 \u00d7 8 \u00d7 (300 \u00f7 2400) = 0.4. The vector is exactly eight times the length of the insert, so equal weights are already 1\u00a0:\u00a08 and no adjustment is needed. The same coincidence runs through the book\u2019s own Q12.' },
+      { t: '3.2 \u00b5g', ok: false,
+        why: 'That is multiplying by 8 and forgetting the length term. It would give you 1\u00a0:\u00a064.' }
+    ]
+  },
+
+  recap: 'Molar ratios are about counting molecules; a balance weighs grams. The bridge is 660 Da per base pair, and the shortcut worth carrying away is that equal weights give you the length ratio for free.',
+  next: 'Next: the vector and the insert are in the tube, but where did the insert come from? Usually from a PCR, which starts with two short pieces of sequence.'
+});
+
+
+PROBLEMS.push({
+  id: 'p4', bench: 'primer',
+  title: 'Two primers for one region',
+  short: 'Design a PCR pair on the book\u2019s own sequence',
+  cite: 'Chapter\u00a03, Q3(a), p.\u00a078 \u00b7 PCR and Tm App.\u00a0A.3, p.\u00a0261',
+
+  problem:
+    '<p>The question gives you 676 bases of the WSe gene, isolated from human hepatocytes, numbered in blocks of sixty. You want to amplify the stretch from base 241 to base 481 by PCR, so you need two primers. The question sets one constraint explicitly: <b>keep each primer between 18 and 25 bases</b>. It then asks a second question that is really the harder one. How can you be sure the primers bind to the WSe sequence and nowhere else?</p>' +
+    '<p>The bench lays out the whole sequence as the book prints it. Slide the two windows and watch what each choice does to the melting temperatures, the GC content and the length of the product.</p>',
+
+  predict: {
+    q: 'You lengthen the forward primer from 20 bases to 25, keeping its start where it is. What happens?',
+    opts: [
+      { t: 'Its melting temperature rises; the product stays the same length.', ok: true,
+        why: 'Every base you add contributes to Tm. The product runs from the 5\u2032 end of the forward primer to the 5\u2032 end of the reverse one, so growing a primer inwards does not move either outer boundary.' },
+      { t: 'Both the melting temperature and the product length rise.', ok: false,
+        why: 'The product is bounded by where the primers start, not by how far they extend inwards. Watch the product readout as you drag the length slider.' },
+      { t: 'The melting temperature does not change. It depends only on GC content.', ok: false,
+        why: 'GC content is a ratio; Tm is a count. The book\u2019s formula adds 2\u00a0\u00b0C for every A or T and 4\u00a0\u00b0C for every G or C, so a longer primer always melts higher.' }
+    ]
+  },
+
+  theory:
+    '<p>A primer is a short piece of DNA that marks where copying starts. Two of them, pointing at each other, fix both ends of what gets amplified. Appendix\u00a0A.3 (p.\u00a0261) gives the rules the book works to, and every one of them is on the bench:</p>' +
+    '<ul>' +
+    '<li><b>Length.</b> \u201cTypically around 18\u201320 bases in length, seldom going up to 30.\u201d This question narrows that to 18\u201325.</li>' +
+    '<li><b>GC content 40 to 60%.</b> Too little and the primer will not hold; too much and it sticks where it should not.</li>' +
+    '<li><b>Melting temperature.</b> The book gives the quick formula: <b>Tm = 2(n<sub>A</sub>\u00a0+\u00a0n<sub>T</sub>) + 4(n<sub>G</sub>\u00a0+\u00a0n<sub>C</sub>)\u00a0\u00b0C</b>, counting bases in the primer. It is a rough rule and it stops being reliable much above 20 bases, but it is the one the book uses.</li>' +
+    '<li><b>Annealing temperature about 10\u00a0\u00b0C below Tm</b>, and the two primers should have <b>matching</b> annealing temperatures, because they share one thermal cycler. If one melts 10\u00a0\u00b0C above the other, there is no cycle that suits both.</li>' +
+    '<li><b>One or two G or C at the 3\u2032 end</b>, so that end binds firmly to the template; elongation starts there.</li>' +
+    '<li><b>No primer dimers.</b> If the 3\u2032 ends are complementary, the primers copy each other instead of the template.</li>' +
+    '<li><b>No second site</b> in the template. This is the question\u2019s own second part. The bench counts how many places in the 676 bases the forward primer matches. In a real experiment the template is a whole genome, so the check has to be done against a database, not against the 676 bases on the page. The book points readers to NCBI and BLAST for exactly this (Ch.\u00a02 Q5, p.\u00a057).</li>' +
+    '</ul>' +
+    '<p>The product length follows from the positions, not the lengths: it runs from the first base of the forward primer to the last base the reverse primer covers. Starting at 241 and finishing at 481 gives 481\u00a0\u2212\u00a0241\u00a0+\u00a01\u00a0=\u00a0241 bases.</p>' +
+    '<p>One thing the bench cannot do is check the reverse primer\u2019s direction for you, so hold on to it: the reverse primer is the <b>reverse complement</b> of the top strand, written 5\u2032\u21923\u2032 like any other primer. The bench does the complementing; the sequence it shows is the one you would order.</p>' +
+    '<p>The book prints no model primer for this question, so there is no printed answer to match. What the bench checks instead is whether your pair satisfies every rule on p.\u00a0261.</p>',
+
+  symbols: [
+    ['F', 'the base where the forward primer starts'],
+    ['R', 'the base where the reverse primer\u2019s coverage ends'],
+    ['Tm', 'melting temperature, by the book\u2019s 2/4 rule'],
+    ['\u0394Tm', 'the gap between the two primers\u2019 melting temperatures; keep it small'],
+    ['GC%', 'share of G and C bases; the book wants 40 to 60%']
+  ],
+
+  work: function (st) {
+    var P = GE.primerPair(st.fwdStart, st.fwdLen, st.revEnd, st.revLen);
+    var f = P.forward, r = P.reverse;
+    return [
+      { t: 'Read the forward primer straight off the top strand, from base ' + st.fwdStart + '.',
+        eq: '5\u2032-' + f.seq + '-3\u2032   (' + f.len + ' bases)' },
+      { t: 'Count its bases and apply the book\u2019s formula.',
+        eq: 'Tm = 2 \u00d7 ' + (f.len - f.gc) + ' (A+T) + 4 \u00d7 ' + f.gc + ' (G+C) = ' + f.tm + ' \u00b0C', res: true },
+      { t: 'The reverse primer is the reverse complement of the top strand, ending at base ' + st.revEnd + '.',
+        eq: '5\u2032-' + r.seq + '-3\u2032   (' + r.len + ' bases)' },
+      { t: 'Same formula.',
+        eq: 'Tm = 2 \u00d7 ' + (r.len - r.gc) + ' + 4 \u00d7 ' + r.gc + ' = ' + r.tm + ' \u00b0C', res: true },
+      { t: 'Run the cycler about 10\u00a0\u00b0C below the lower of the two.',
+        eq: 'anneal near ' + Math.min(f.ta, r.ta) + ' \u00b0C   \u00b7   \u0394Tm = ' + P.deltaTm + ' \u00b0C' },
+      { t: 'The product runs from one primer\u2019s 5\u2032 end to the other\u2019s.',
+        eq: st.revEnd + ' \u2212 ' + st.fwdStart + ' + 1 = ' + P.amplicon + ' bp', res: true }
+    ];
+  },
+
+  check: {
+    q: 'A 20-base primer contains 12 G or C bases. By the formula the book gives on p.\u00a0261, what is its melting temperature?',
+    opts: [
+      { t: '40 \u00b0C', ok: false, why: 'That is 2 \u00d7 20, as if every base counted the same. G and C pair with three hydrogen bonds, A and T with two, so the formula weights them 4 and 2.' },
+      { t: '56 \u00b0C', ok: false, why: 'That is 4 \u00d7 8 + 2 \u00d7 12, the weights the wrong way round. The G/C bases are the ones worth 4.' },
+      { t: '64 \u00b0C', ok: true, why: '8 bases are A or T and 12 are G or C, so Tm = 2 \u00d7 8 + 4 \u00d7 12 = 16 + 48 = 64\u00a0\u00b0C. You would anneal at roughly 54\u00a0\u00b0C.' },
+      { t: '80 \u00b0C', ok: false, why: 'That is 4 \u00d7 20, as if the primer were all G and C. Only 12 of its 20 bases are.' }
+    ]
+  },
+
+  recap: 'A primer pair is four decisions (two starting points and two lengths) and every one of them moves something: the melting temperatures, the GC balance, the length of the product and whether the pair is specific at all. The book\u2019s 2/4 rule is crude, but it is enough to keep the two primers in step.',
+  next: 'Next: the same job, but you do not have the DNA sequence at all, only the protein.'
+});
+</script>
+<script>
+/* ===== PROBLEMS 5-8 ===== */
+
+PROBLEMS.push({
+  id: 'p5', bench: 'degenerate',
+  title: 'A primer that is really 32 primers',
+  short: 'Design back from protein to DNA, and count the cost',
+  cite: 'Chapter\u00a03, Q1, p.\u00a077 \u00b7 answer D1, p.\u00a0301 \u00b7 degenerate primers App.\u00a0A.3, p.\u00a0261 \u00b7 codon tables App.\u00a0C.2, pp.\u00a0279\u2013283',
+
+  problem:
+    '<p>You have identified a novel cell-cycle protein and you know its sequence: 189 amino acids, beginning MTEYK and ending KCIIM. What you want is the gene\u2019s <b>promoter</b>, which means screening a genomic library, which means having a probe, which means having the coding sequence. You do not have it.</p>' +
+    '<p>The book\u2019s own answer (D1, p.\u00a0301) calls this \u201ca multistep problem\u201d and starts where you have to start: work backwards from protein to DNA and amplify the cDNA with <b>degenerate primers</b>. It designs them from the first five residues and the last five, noting that fifteen bases is enough for a sample question. The bench builds those primers residue by residue.</p>',
+
+  predict: {
+    q: 'Which five-residue stretch makes the <i>less</i> ambiguous primer, MTEYK at the start or KCIIM at the end?',
+    opts: [
+      { t: 'MTEYK.', ok: true,
+        why: 'Just. MTEYK comes to 32 possible sequences and KCIIM to 36. Both are dominated by one awkward residue: threonine has four codons, and the two isoleucines have three each.' },
+      { t: 'KCIIM.', ok: false,
+        why: 'Close, but the other way round. Two isoleucines at three codons apiece make 9 on their own; MTEYK\u2019s worst residue, threonine, is 4.' },
+      { t: 'They come to the same thing. Five residues either way.', ok: false,
+        why: 'Length is not what sets the ambiguity. Which residues they are is. Methionine has one codon; leucine, serine and arginine have six.' }
+    ]
+  },
+
+  theory:
+    '<p>The genetic code runs one way without loss and the other way with it. Each codon specifies one amino acid, but most amino acids are specified by several codons. The book\u2019s tables are in Appendix\u00a0C.2 (pp.\u00a0279\u2013283). Go from DNA to protein and nothing is ambiguous. Go from protein back to DNA and every residue opens into a set.</p>' +
+    '<p>So you cannot write <i>the</i> primer. You write a primer with choices at the ambiguous positions and the synthesiser makes <b>all of them at once</b>, in one tube. The book\u2019s notation is in its answer: ATG for methionine, which has only one codon; GA(A/G) for glutamate, which has two; AT(T/C/A) for isoleucine, which has three; and a letter plus a wildcard for the four-fold ones.</p>' +
+    '<p>How many sequences is that? The choices are independent, so they multiply:</p>' +
+    '<p class="seqblock">degeneracy = (codons for residue 1) \u00d7 (codons for residue 2) \u00d7 \u2026</p>' +
+    '<p>For MTEYK: 1 \u00d7 4 \u00d7 2 \u00d7 2 \u00d7 2 = <b>32</b>. For KCIIM: 2 \u00d7 2 \u00d7 3 \u00d7 3 \u00d7 1 = <b>36</b>. Both are exactly the codon sets the book prints in answer D1 (p.\u00a0301).</p>' +
+    '<p>That multiplication is why degeneracy is expensive. Only one sequence in the pool matches the real gene perfectly; the rest are mismatched to some degree, and the more of them there are, the lower the share of your primer that is doing the job you want, and the more places in a genome something in the pool will stick. Three habits follow, all of them in the book\u2019s p.\u00a0261 rules:</p>' +
+    '<ul><li><b>Pick stretches rich in low-degeneracy residues.</b> Methionine and tryptophan have one codon each and are worth building a primer around. Leucine, serine and arginine have six and are worth avoiding.</li>' +
+    '<li><b>Keep the ambiguity away from the 3\u2032 end,</b> which is where elongation starts and where a mismatch costs most.</li>' +
+    '<li><b>Prime on cDNA, not genomic DNA.</b> The book\u2019s answer amplifies the cDNA, which is a far smaller and less repetitive target than a genome.</li></ul>' +
+    '<p>One detail of notation worth holding on to: the book writes both primers as codons on the coding strand, because that is how you read them off the protein. The reverse primer you would actually order is the <b>reverse complement</b> of the set shown.</p>',
+
+  symbols: [
+    ['k', 'how many residues you read off the end of the protein'],
+    ['(A/G)', 'this position is either A or G; both are in the tube'],
+    ['N', 'any of the four bases, when all four codons are possible'],
+    ['degeneracy', 'how many distinct sequences one synthesis makes'],
+    ['1 in n', 'the share of the pool that matches the real gene exactly']
+  ],
+
+  work: function (st) {
+    var pep = st.end === 'N' ? GE.Q1_PROTEIN.slice(0, st.nRes) : GE.Q1_PROTEIN.slice(GE.Q1_PROTEIN.length - st.nRes);
+    var D = GE.degenerate(pep);
+    var line = D.perResidue.map(function (r) { return r.aa + ' \u2192 ' + r.text + '  (\u00d7' + r.fold + ')'; }).join('\n');
+    return [
+      { t: 'Read the ' + st.nRes + ' residues off the ' + (st.end === 'N' ? 'start' : 'end') + ' of the protein and open each one into its codon set.', eq: line },
+      { t: 'Multiply the choices together.',
+        eq: D.perResidue.map(function (r) { return r.fold; }).join(' \u00d7 ') + ' = ' + U.int(D.fold), res: true },
+      { t: 'The primer you order is ' + D.nt + ' bases long and arrives as ' + U.int(D.fold) + ' different sequences in one tube.',
+        eq: D.text },
+      { t: 'Of those, one matches the real gene exactly.',
+        eq: '1 \u00f7 ' + U.int(D.fold) + ' = ' + (100 / D.fold).toFixed(D.fold > 200 ? 3 : 2) + '% of the molecules', res: true }
+    ];
+  },
+
+  check: {
+    q: 'You extend the forward primer from the first five residues to the first six. The sixth residue of this protein is leucine. What happens to the degeneracy?',
+    opts: [
+      { t: 'It stays at 32. The primer is just longer.', ok: false,
+        why: 'Every residue you add multiplies in its own codon count. Only methionine and tryptophan leave the number alone.' },
+      { t: 'It doubles, to 64.', ok: false,
+        why: 'Doubling is what a two-codon residue such as lysine or glutamate would do. Leucine is not one of those.' },
+      { t: 'It goes up six-fold, to 192.', ok: true,
+        why: 'Leucine has six codons (TTA, TTG, CTT, CTC, CTA and CTG), so 32 \u00d7 6 = 192. Three more bases of primer, and one molecule in 192 now matches. Leucine, serine and arginine are the three residues to design around.' },
+      { t: 'It falls, because the primer is more specific.', ok: false,
+        why: 'A longer primer is more specific once it has bound, but the pool can only grow. Degeneracy counts the sequences you had to make; it never goes down.' }
+    ]
+  },
+
+  recap: 'Translation throws information away, and a degenerate primer is the bill for it. The cost multiplies residue by residue, so the design question is not how long to make the primer but which residues to build it on.',
+  next: 'Next: the protein itself. Once the coding sequence is cloned onto a tag, how big is what comes out?'
+});
+
+
+PROBLEMS.push({
+  id: 'p6', bench: 'fusion',
+  title: 'How big will the fusion run?',
+  short: 'From base pairs to kilodaltons and back',
+  cite: 'Chapter\u00a04, Q6(c) and Q7, p.\u00a0106 \u00b7 conversions App.\u00a0C.4.2\u2013C.4.3, p.\u00a0285 \u00b7 SDS-PAGE App.\u00a0B.1, pp.\u00a0269\u2013270',
+
+  problem:
+    '<p>Two questions from the same page, both asking the same thing in different units.</p>' +
+    '<p><b>Q6(c).</b> p53 is, as its name says, a 53\u00a0kDa protein. You fuse it to GST for a pull-down. The GST coding sequence is 633 nucleotides long. How big a fusion protein should you expect?</p>' +
+    '<p><b>Q7.</b> A vector\u2019s GFP partner starts at base 603 (its ATG) and finishes at bases 1408\u20131410 (its last valine codon). Your NXX coding region is 900 bp. How many kilodaltons is the GFP\u2013NXX fusion?</p>' +
+    '<p>Neither question carries an asterisk, so the book prints no answer for either. What it does print are the conversions, in Appendix\u00a0C.4. The bench applies them and shows where the band would run.</p>',
+
+  predict: {
+    q: 'The GST coding sequence is 633 nucleotides. Roughly how heavy is the GST part of the fusion?',
+    opts: [
+      { t: 'About 633 kDa.', ok: false,
+        why: 'That reads nucleotides as kilodaltons. 633 nucleotides of double-stranded DNA weigh about 418 kDa all by themselves, but the protein they code for is far lighter, because three bases make one residue.' },
+      { t: 'About 211 kDa.', ok: false,
+        why: '211 is the right number of codons (633 \u00f7 3), but that is a count of residues, not a mass. Each residue averages 110 Da, not 1000.' },
+      { t: 'About 23 kDa.', ok: true,
+        why: '633 \u00f7 3 = 211 residues, and 211 \u00d7 110 Da = 23.2 kDa. Two divisions and one multiplication, all from the book\u2019s Appendix C.4.' }
+    ]
+  },
+
+  theory:
+    '<p>Three numbers do all of this, and the book gives all three on one page (App.\u00a0C.4.2\u2013C.4.3, p.\u00a0285):</p>' +
+    '<table class="sym-table"><tr><th>Quantity</th><th>Book value</th></tr>' +
+    '<tr><td>average amino acid</td><td>110 Da</td></tr>' +
+    '<tr><td>average nucleotide</td><td>330 Da (DNA), 340 Da (RNA)</td></tr>' +
+    '<tr><td>1 kb double-stranded DNA</td><td>6.6 \u00d7 10\u2075 Da</td></tr>' +
+    '<tr><td>worked example the book gives</td><td>333 amino acids = 37 kDa protein</td></tr></table>' +
+    '<p>So the route from a coding sequence to a protein mass is:</p>' +
+    '<p class="seqblock">nucleotides \u00f7 3 = residues     residues \u00d7 110 Da = mass</p>' +
+    '<p>and a fusion is simply the sum of its parts, plus whatever linker the vector contributes. The book calls these \u201ca rough estimate\u201d and means it: real residues range from 75 Da for glycine to 204 Da for tryptophan, and post-translational modification shifts things further. \u00a74.9 (p.\u00a0101) is about exactly that, and a phosphorylated or glycosylated protein does not run where its sequence says it should.</p>' +
+    '<p>Two traps the bench will show you if you go looking for them.</p>' +
+    '<p><b>The stop codon is not a residue.</b> If the length you were given includes the stop, you get one fewer amino acid than codons. On 900 bp that is 299 rather than 300, a 110\u00a0Da difference, which is nothing on a gel but matters if you are counting codons for a reading frame.</p>' +
+    '<p><b>The reading frame has to divide by three.</b> Feed the bench a length that is not a multiple of 3 and it says so. This is not an abstract worry: it is the whole of the book\u2019s answer D7 (pp.\u00a0298\u2013299), where cloning through an EcoRI site shifts the insert out of frame with the HA tag and two extra bases have to be built into a PCR primer to put it back. On Q7, the book\u2019s own two position ranges, 603\u2013605 for the first codon and 1408\u20131410 for the last, are one base out of step with each other, so 603 to 1410 comes to 808 bases rather than a round 807. The bench rounds down to 269 codons and says so.</p>' +
+    '<p>Finally, the gel. SDS-PAGE separates purely by size, because SDS unfolds the protein and coats it with a uniform negative charge, cancelling out shape and charge differences (App.\u00a0B.1, p.\u00a0269). Higher-percentage gels resolve smaller proteins better; the book gives 9\u201320% for the resolving gel and 5\u20136% for the stacking gel above it. The marker sizes on the bench are a generic set, not the book\u2019s.</p>',
+
+  symbols: [
+    ['n\u1d62', 'length of the coding sequence you are fusing on, in nucleotides'],
+    ['M\u209a', 'mass of the partner protein, if you already know it'],
+    ['110 Da', 'average mass of one amino acid (App.\u00a0C.4.2)'],
+    ['L', 'linker residues the vector adds between the two parts'],
+    ['kDa', 'kilodalton, 1000 Da; the unit a gel is read in']
+  ],
+
+  work: function (st) {
+    var partner = st.mode === 'kda' ? { mode: 'kda', kDa: st.partnerKDa } : { mode: 'nt', nt: st.partnerNt, stopIncluded: false };
+    var F = GE.fusion(partner, st.insertNt, st.insertStop, st.linkerAa);
+    var steps = [];
+    if (st.mode === 'nt') {
+      steps.push({ t: 'The partner\u2019s coding sequence, in codons and then in daltons.',
+        eq: st.partnerNt + ' \u00f7 3 = ' + Math.floor(st.partnerNt / 3) + ' residues \u00d7 110 Da = ' + F.partnerKDa.toFixed(1) + ' kDa' });
+    } else {
+      steps.push({ t: 'The partner\u2019s mass is given directly, so no conversion is needed.',
+        eq: F.partnerKDa.toFixed(1) + ' kDa  \u2248 ' + F.partnerAa + ' residues' });
+    }
+    steps.push({ t: 'The piece you fuse on.' + (st.insertStop ? ' Its length includes the stop codon, which codes for nothing.' : ''),
+      eq: st.insertNt + ' \u00f7 3 = ' + Math.floor(st.insertNt / 3) + ' codons' +
+          (st.insertStop ? ' \u2212 1 stop = ' + F.insertAa : '') + ' residues \u00d7 110 Da = ' + F.insertKDa.toFixed(1) + ' kDa' });
+    if (st.linkerAa) steps.push({ t: 'The vector\u2019s linker between the two.',
+      eq: st.linkerAa + ' residues \u00d7 110 Da = ' + F.linkerKDa.toFixed(1) + ' kDa' });
+    steps.push({ t: 'Add them up. This is where the band should run.',
+      eq: F.partnerKDa.toFixed(1) + ' + ' + F.insertKDa.toFixed(1) + (st.linkerAa ? ' + ' + F.linkerKDa.toFixed(1) : '') +
+          ' = ' + F.totalKDa.toFixed(1) + ' kDa  (' + F.totalAa + ' residues)', res: true });
+    if (F.insertRemainder) steps.push({ t: 'Warning: ' + F.insertRemainder + ' base(s) are left over after dividing by three. A coding sequence that does not divide evenly shifts the reading frame, the problem the book works through in answer D7 (pp.\u00a0298\u2013299).' });
+    return steps;
+  },
+
+  check: {
+    q: 'A purification tag has a coding sequence of 330 nucleotides, with no stop codon in it. About how heavy is the tag?',
+    opts: [
+      { t: 'About 12 kDa.', ok: true,
+        why: '330 \u00f7 3 = 110 residues, and 110 \u00d7 110 Da = 12\u00a0100 Da, so about 12 kDa. The two 110s are a coincidence of the numbers, not a rule.' },
+      { t: 'About 36 kDa.', ok: false,
+        why: 'That is 330 \u00d7 110 Da treating every nucleotide as a residue. Three bases make one residue, so divide by three first.' },
+      { t: 'About 110 kDa.', ok: false,
+        why: '110 is the number of residues, and also the daltons per residue, easy to mix up here. The mass is the product of the two, in daltons: 12\u00a0100.' },
+      { t: 'About 218 kDa, from the DNA conversion.', ok: false,
+        why: 'That is the weight of the DNA itself, 330 \u00d7 660 Da. The DNA is not what runs on the protein gel.' }
+    ]
+  },
+
+  recap: 'Divide by three, multiply by 110, add the parts. The arithmetic is trivial; what is not trivial is remembering that the stop codon is not a residue, that the frame has to divide evenly, and that the book calls the whole thing a rough estimate for good reason.',
+  next: 'Next: to screen a library for that gene you need a labelled probe, and the label does not keep.'
+});
+
+
+PROBLEMS.push({
+  id: 'p7', bench: 'decay',
+  title: 'A probe that fades while you work',
+  short: 'Pick a radioisotope, then watch it go',
+  cite: 'Chapter\u00a03, Q4, p.\u00a078 \u00b7 radioisotopes App.\u00a0C.10, pp.\u00a0294\u2013296 \u00b7 Tables C.9 and C.10, pp.\u00a0295\u2013296',
+
+  problem:
+    '<p>Question 4 of the library chapter asks you to phosphorylate a p53 coding sequence with T4 kinase to make a probe for screening, and then asks a short, pointed question: <b>which radioisotope would you use?</b></p>' +
+    '<p>The book\u2019s own tables answer it. Table\u00a0C.10 (p.\u00a0296) lists \u03b1-\u00b3\u00b2P-ATP at 30\u00a0mCi/mmol and \u03b3-\u00b3\u00b2P-ATP at 6000\u00a0mCi/mmol, both supplied at 2\u00a0mCi/ml, and Table\u00a0C.9 (p.\u00a0295) gives the half-life of every isotope the book uses. The second half of the question is the one nobody asks on paper: by the time the blot is developed, how much of that label is still there?</p>',
+
+  predict: {
+    q: 'You label a probe with \u00b3\u00b2P and the experiment drags on for four weeks. Roughly how much of the activity is left?',
+    opts: [
+      { t: 'About three quarters.', ok: false,
+        why: 'That would need a half-life far longer than 14.3 days. Four weeks is almost exactly two half-lives of \u00b3\u00b2P.' },
+      { t: 'About a quarter.', ok: true,
+        why: '28 days \u00f7 14.3 days is 1.96 half-lives, so roughly 2\u207b\u00b2 of the starting activity, about 26%. Half is gone in the first fortnight and half of what remains in the second.' },
+      { t: 'Almost all of it. Four weeks is nothing.', ok: false,
+        why: 'That is true of \u00b9\u2074C, whose half-life is 5730 years. \u00b3\u00b2P is at the other end of the table.' }
+    ]
+  },
+
+  theory:
+    '<p><b>Which isotope.</b> T4 polynucleotide kinase, which the book calls \u201cT4 N-terminal kinase\u201d on p.\u00a078, transfers a phosphate from ATP onto the 5\u2032 end of a DNA molecule, and the phosphate it transfers is the terminal one, the \u03b3. So the label has to be on the \u03b3 phosphate: <b>\u03b3-\u00b3\u00b2P-ATP</b>. Label the \u03b1 phosphate instead and the radioactivity stays behind on the ADP. (The transfer mechanism is standard biochemistry; the book does not spell it out, but its own table points the same way, listing \u03b3-\u00b3\u00b2P-ATP at 6000\u00a0mCi/mmol against 30 for the \u03b1 form, two hundred times the label per molecule.)</p>' +
+    '<p><b>Why it fades.</b> A radioisotope has an unstable nucleus and decays, emitting a particle. Every isotope in the book\u2019s Table\u00a0C.9 is a \u03b2 emitter. The <b>half-life</b> is the time for half of the atoms present to decay. It does not depend on how much you have or how long you have had it, so the decline is exponential:</p>' +
+    '<p class="seqblock">A(t) = A\u2080 \u00d7 2^(\u2212t / t\u00bd)</p>' +
+    '<p>Each half-life halves what is left: 50%, 25%, 12.5%, and so on. The spread in the book\u2019s table is enormous:</p>' +
+    '<table class="sym-table"><tr><th>Isotope</th><th>Half-life</th><th>Emits</th></tr>' +
+    '<tr><td>\u00b3\u00b2P</td><td>14.3 days</td><td>\u03b2</td></tr>' +
+    '<tr><td>\u00b3\u00b3P</td><td>25 days</td><td>\u03b2</td></tr>' +
+    '<tr><td>\u00b3\u2075S</td><td>87.4 days</td><td>\u03b2</td></tr>' +
+    '<tr><td>\u00b3H</td><td>12.3 years</td><td>\u03b2</td></tr>' +
+    '<tr><td>\u00b9\u2074C</td><td>5730 years</td><td>\u03b2</td></tr></table>' +
+    '<p>\u00b3\u00b2P is the hottest and the shortest-lived, which is why it is the one used where a strong, quick signal matters and the one that forces you to plan around a delivery date.</p>' +
+    '<p><b>Units.</b> The book gives the SI unit as the becquerel, one decay per second, and the conversion <b>1\u00a0Bq\u00a0=\u00a02.7\u00a0\u00d7\u00a010\u207b\u00b9\u00b9\u00a0Ci</b> (p.\u00a0295), so one curie is 3.7\u00a0\u00d7\u00a010\u00b9\u2070 decays a second. It separates these from <b>dose</b>: the gray, 1\u00a0J/kg or 100 rads, for energy absorbed, and the sievert for dose weighted by how much damage the particle does. (The printed lines for the weighting read \u201c1\u00a0Sv\u00a0\u2248\u00a010\u00a0Sv\u201d for neutrons and \u201c1\u00a0Sv\u00a0\u2248\u00a020\u00a0Sv\u201d for alpha particles, which is a misprint for 1\u00a0Gy in each case. The point stands: the same absorbed energy does far more damage as alpha than as beta or gamma.)</p>' +
+    '<div class="banner" role="note"><h4>What this bench does not cover</h4><p>Decay arithmetic is not radiation safety. Dose limits, shielding, monitoring, storage, contamination checks and waste disposal are set by law and by your institution, and the book does not cover them either. It does note that non-radioactive labels such as chemiluminescence carry a \u201clower biohazard when compared to radioactive probes\u201d (\u00a73.4.2, p.\u00a071) and are available for most of these assays.</p></div>',
+
+  symbols: [
+    ['A\u2080', 'activity on the reference date printed on the vial'],
+    ['t\u00bd', 'half-life; the time for half the atoms to decay'],
+    ['Bq', 'becquerel, one decay per second (SI)'],
+    ['Ci', 'curie; 1 Bq = 2.7 \u00d7 10\u207b\u00b9\u00b9 Ci, so 1 Ci = 3.7 \u00d7 10\u00b9\u2070 Bq'],
+    ['\u03b3-\u00b3\u00b2P', 'the \u00b3\u00b2P sits on the terminal phosphate of ATP, the one a kinase moves']
+  ],
+
+  work: function (st) {
+    var D = GE.decay(st.isotope, st.days, st.start);
+    var hl = D.halfLifeDays > 400 ? (D.halfLifeDays / 365.25).toFixed(1) + ' years' : D.halfLifeDays + ' days';
+    return [
+      { t: 'Look the half-life up in Table C.9 (p.\u00a0295).', eq: D.isotope.label + ' : t\u00bd = ' + hl },
+      { t: 'How many half-lives have gone by?',
+        eq: st.days + ' days \u00f7 ' + D.halfLifeDays.toFixed(D.halfLifeDays > 400 ? 0 : 1) + ' days = ' + D.halvings.toFixed(3) + ' half-lives' },
+      { t: 'Halve the activity once for each of them.',
+        eq: '2^(\u2212' + D.halvings.toFixed(3) + ') = ' + (100 * D.fraction).toFixed(2) + '% left', res: true },
+      { t: 'Apply that to what was in the vial on the reference date.',
+        eq: st.start.toFixed(1) + ' mCi/ml \u00d7 ' + D.fraction.toFixed(4) + ' = ' + D.mCiPerMl.toFixed(3) + ' mCi/ml', res: true },
+      { t: 'The same figure in SI units, using the book\u2019s conversion.',
+        eq: D.mCiPerMl.toFixed(3) + ' mCi/ml \u00f7 2.7 \u00d7 10\u207b\u00b9\u00b9 Ci per Bq = ' + U.q(D.bqPerMl / 1e6, 1) + ' MBq/ml' },
+      { t: 'And when does it fall to a tenth of what you bought?',
+        eq: 't\u00bd \u00d7 log\u2082(10) = ' + (D.daysTo10pct > 400 ? (D.daysTo10pct / 365.25).toFixed(1) + ' years' : D.daysTo10pct.toFixed(0) + ' days') }
+    ];
+  },
+
+  check: {
+    q: 'Table C.10 (p.\u00a0296) lists \u03b1-\u00b3\u00b2P-ATP at 30\u00a0mCi/mmol and \u03b3-\u00b3\u00b2P-ATP at 6000\u00a0mCi/mmol. What does that difference tell you?',
+    opts: [
+      { t: '\u03b3-\u00b3\u00b2P-ATP decays two hundred times faster.', ok: false,
+        why: 'Both are \u00b3\u00b2P, so both have the same 14.3-day half-life. Specific activity is about how many of the molecules carry a radioactive atom at all, not about how fast those atoms decay.' },
+      { t: 'In the \u03b3 preparation, far more of the ATP molecules actually carry a \u00b3\u00b2P atom, so each labelled probe ends up hotter.', ok: true,
+        why: 'Specific activity is activity per mole of compound. 6000 against 30 mCi/mmol means two hundred times as much label per mole of ATP, which is what you want when a kinase is going to put exactly one phosphate on each end.' },
+      { t: 'The \u03b3 form is a different element.', ok: false,
+        why: 'The book\u2019s note under the table says it plainly: \u03b1, \u03b2 and \u03b3 name which phosphate of the ATP carries the isotope, not which isotope it is.' }
+    ]
+  },
+
+  recap: 'Which isotope is a question about chemistry. The kinase moves the \u03b3 phosphate, so the \u03b3 phosphate is what you label. How much is left is a question about half-lives, and with \u00b3\u00b2P at 14.3 days the answer changes week by week.',
+  next: 'Next: out of the library and into living cells, which means counting virus.'
+});
+
+
+PROBLEMS.push({
+  id: 'p8', bench: 'plaque', added: true,
+  title: 'How much virus goes on the cells?',
+  short: 'Count plaques, get a titre, dose a dish',
+  cite: 'Chapter\u00a07, \u00a77.1.4, pp.\u00a0152\u2013154 and Figure\u00a07.2 \u00b7 the question and every number in it are added, not the book\u2019s',
+
+  problem:
+    '<p><span class="pill added">added</span> The book describes this assay but sets no numbers to it, so the question here was written for this lesson around its Figure\u00a07.2. The method, the terms and the safety conditions are the book\u2019s.</p>' +
+    '<p>A packaging cell line has made your recombinant virus and you have a tube of it. Before you can put it on anything you have to know how much is in there. You grow cells to confluency in a multiwell plate, dilute the virus ten-fold at each step, drop a measured volume of each dilution onto a well, and wait. Each virus that gets into a cell lyses it, spreads to its neighbours and clears a hole in the sheet, a plaque. Count the plaques, and you can work backwards.</p>' +
+    '<p>Say you count 42 plaques in the well that got 0.1\u00a0ml of the 10\u207b\u2075 dilution. What is the titre, and how much of the stock do you put on a dish of 500\u00a0000 cells?</p>',
+
+  predict: {
+    q: 'You plate a dilution ten times weaker than before, and count ten times fewer plaques. What happens to the titre you calculate for the original stock?',
+    opts: [
+      { t: 'It comes out ten times lower.', ok: false,
+        why: 'The dilution factor is in the sum. Fewer plaques from a weaker sample divide by a smaller number, and the two cancel.' },
+      { t: 'It comes out the same.', ok: true,
+        why: 'That is the whole point of a dilution series. The titre describes the original stock, so every well that is in the countable range should give you the same answer. If they do not, something is wrong with the assay.' },
+      { t: 'It comes out ten times higher.', ok: false,
+        why: 'Try it on the bench: drop the exponent by one and the plaque count by ten, and watch the titre readout stay put.' }
+    ]
+  },
+
+  theory:
+    '<p>A <b>titre</b> is a count of infectious units per unit volume. The book defines the measure and the method: the plaque assay gives <b>plaque-forming units</b>, PFU, and \u201cthis information is then used to calculate how much of the virus should be used to infect the target cell\u201d (\u00a77.1.4, pp.\u00a0153\u2013154). The sum undoes the two things you did to the sample. You diluted it, and you only plated part of it:</p>' +
+    '<p class="seqblock">PFU/ml = plaques \u00f7 (volume plated in ml \u00d7 dilution factor)</p>' +
+    '<p>Each plaque is taken to come from one infectious particle, which is why the unit is named after what it forms rather than after a virus particle: not every particle in the tube is infectious, and the assay only counts the ones that are.</p>' +
+    '<p>Only wells with a sensible number of plaques are worth counting. Too few and one or two stray plaques swing the answer badly; too many and plaques merge and get undercounted. The bench marks roughly 10 to 100 as the countable band. That range is the reason for the dilution series in the first place: you do not know the titre in advance, so you plate a spread and read the well that lands in range.</p>' +
+    '<p>Once you have the titre, dosing a dish is one more division. The number of particles per cell is the <b>multiplicity of infection</b>:</p>' +
+    '<p class="seqblock">volume of stock = (MOI \u00d7 number of cells) \u00f7 titre</p>' +
+    '<p><b>Note on the term:</b> multiplicity of infection is not a term the book uses, and the ratio is not in it. It is standard usage, added here to finish the calculation the book\u2019s own sentence points at.</p>' +
+    '<div class="banner" role="note"><h4>The book\u2019s conditions on viral vectors, kept in full</h4>' +
+    '<p>\u201cThe common property of all viral vectors is that they have been engineered so that they are no longer infectious, that is, once they deliver the cargo DNA to the target cell they cannot produce any more viral particles\u201d (\u00a77.1.4, p.\u00a0152). The infectious genes are removed, and only those needed for a single round of infection are kept.</p>' +
+    '<p>That creates the packaging problem: the cargo still has to get into particles somehow. The answer is a <b>packaging cell line</b> carrying the missing viral genes in its own genome. In newer systems those genes are split further between the packaging line and helper vectors \u201cas an additional safety measure (such that the viral particles can only be packaged if three or more components are present simultaneously)\u201d.</p>' +
+    '<p>The book also notes that every virus has host specificity, so the vector has to be matched to the cell type (p.\u00a0152); that adenoviral vectors infect human cells and are used clinically, which is exactly why their containment matters; and that baculovirus is preferred for bulk protein work \u201csimply because of its nonpathogenicity: meaning, baculoviruses cannot infect mammals or plants\u201d (p.\u00a0155).</p>' +
+    '<p>None of this is a protocol. Viral vector work needs biosafety approval, a containment level set by the vector and the insert, and institutional training. Those rules come first.</p></div>',
+
+  symbols: [
+    ['N', 'plaques counted in one well'],
+    ['V', 'volume of diluted virus put on that well, in ml'],
+    ['10\u207f', 'the dilution; 10\u207b\u2075 means one part in a hundred thousand'],
+    ['PFU', 'plaque-forming unit: one infectious particle, as the assay counts them'],
+    ['MOI', 'particles added per cell; added term, not the book\u2019s']
+  ],
+
+  work: function (st) {
+    var T = GE.titre(st.plaques, st.dilExp, st.volume);
+    var I = GE.infection(T.pfuPerMl, st.cells, st.moi);
+    var steps = [
+      { t: 'Undo the volume: how many plaques would 1 ml of this dilution have given?',
+        eq: st.plaques + ' \u00f7 ' + st.volume.toFixed(2) + ' ml = ' + (st.volume > 0 ? (st.plaques / st.volume).toFixed(0) : '\u2014') + ' PFU/ml of the dilution' },
+      { t: 'Undo the dilution.',
+        eq: (st.volume > 0 ? (st.plaques / st.volume).toFixed(0) : '\u2014') + ' \u00f7 10' + st.dilExp + ' = ' +
+            U.sci(T.pfuPerMl) + ' PFU/ml of the stock', res: true },
+      { t: T.countable ? 'The plate is in the countable band, so that figure is worth trusting.'
+                       : (st.plaques < 10 ? 'Fewer than about 10 plaques: too few to count reliably. Plate a stronger dilution.'
+                                          : 'More than about 100 plaques: they merge and get undercounted. Plate a weaker dilution.') },
+      { t: 'Now the dish. How many particles do you want on it?',
+        eq: st.moi.toFixed(1) + ' PFU per cell \u00d7 ' + U.int(st.cells) + ' cells = ' + U.q(I.pfuNeeded) + ' PFU' }
+    ];
+    steps.push(isFinite(I.volumeUl)
+      ? { t: 'And how much stock is that?',
+          eq: U.q(I.pfuNeeded) + ' PFU \u00f7 ' + U.sci(T.pfuPerMl) +
+              ' PFU/ml = ' + (I.volumeMl).toFixed(4) + ' ml = ' + I.volumeUl.toFixed(1) + ' \u00b5l', res: true }
+      : { t: 'With no plaques there is no measurable titre, so no volume of this stock will do it. That is the model\u2019s limit, not a result.' });
+    return steps;
+  },
+
+  check: {
+    q: 'A different well: you count 60 plaques from 0.2\u00a0ml of a 10\u207b\u2074 dilution. What is the titre of the stock?',
+    opts: [
+      { t: '3 \u00d7 10\u2075 PFU/ml', ok: false,
+        why: 'That is 60 \u00f7 0.2 \u00f7 10\u207b\u00b3, one dilution step short. Check the exponent: 10\u207b\u2074, not 10\u207b\u00b3.' },
+      { t: '3 \u00d7 10\u2076 PFU/ml', ok: true,
+        why: '60 \u00f7 0.2\u00a0ml = 300 PFU per ml of the diluted sample, and 300 \u00f7 10\u207b\u2074 = 3 \u00d7 10\u2076 PFU/ml of the stock. 60 is comfortably inside the countable band, so the number is a usable one.' },
+      { t: '1.2 \u00d7 10\u2076 PFU/ml', ok: false,
+        why: 'That multiplies by the volume instead of dividing by it. You plated only a fifth of a millilitre, so 1 ml would have given five times as many plaques, not a fifth as many.' },
+      { t: '6 \u00d7 10\u2075 PFU/ml', ok: false,
+        why: 'That is the volume left out altogether. 60 \u00f7 10\u207b\u2074 would be the answer only if you had plated a full millilitre.' }
+    ]
+  },
+
+  recap: 'A titre is a measurement you have to work backwards to: undo the volume, undo the dilution, and read only the wells whose counts can carry the weight. Everything you do to a dish afterwards is scaled off that one number.',
+  next: 'That is the last bench. The recap below pulls the eight together and says what the book goes on to do with them.'
+});
+</script>
+<script>
+/* ===== ENGINE ===== */
+(function () {
+  'use strict';
+  var answered = {};
+
+  function num(v) {
+    if (typeof v === 'number') return isFinite(v) ? v : null;
+    var s = String(v).replace(/<[^>]+>/g, '').replace(/,/g, '').trim();
+    return /^-?\d*\.?\d+$/.test(s) ? parseFloat(s) : null;
+  }
+
+  function el(tag, cls, html) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html !== undefined) n.innerHTML = html;
+    return n;
+  }
+
+  /* ---- masthead, contents, footer ---- */
+  document.getElementById('s-title').textContent = S.title;
+  document.getElementById('s-stand').textContent = S.stand;
+  document.getElementById('s-source').innerHTML = S.source;
+  document.getElementById('s-safety-h').textContent = S.safetyH;
+  document.getElementById('s-safety-b').innerHTML = S.safetyB;
+  document.title = S.title;
+
+  var tocList = document.getElementById('toc-list');
+  PROBLEMS.forEach(function (p) {
+    var li = el('li');
+    li.innerHTML = '<a href="#' + p.id + '">' + U.esc(p.title) + '</a>' +
+      (p.added ? ' <span class="pill added">added</span>' : '') +
+      '<span class="ref">' + p.short + ' \u00b7 ' + p.cite.split(' \u00b7 ')[0] + '</span>';
+    tocList.appendChild(li);
+  });
+
+  function updateProgress() {
+    var n = Object.keys(answered).length, t = PROBLEMS.length;
+    var box = document.getElementById('progress');
+    box.innerHTML = (n === 0 ? S.progressNone : n === t ? S.progressAll(t) : S.progressSome(n, t)) +
+      ' <span aria-hidden="true">' + PROBLEMS.map(function (p) {
+        return answered[p.id] ? '<span class="tick">\u2713</span>' : '\u00b7';
+      }).join(' ') + '</span>';
+  }
+
+  /* ---- one problem ---- */
+  function build(p) {
+    var bench = BENCHES[p.bench];
+    var state = {}, last = null, lastCtrl = null, lastCtrlDir = 0;
+    for (var k in bench.defaults) state[k] = bench.defaults[k];
+
+    var sec = el('section', 'problem');
+    sec.id = p.id;
+    sec.setAttribute('aria-labelledby', p.id + '-h');
+
+    sec.appendChild(el('p', 'pnum', 'Bench ' + (PROBLEMS.indexOf(p) + 1) + ' of ' + PROBLEMS.length));
+    var h = el('h2', null, U.esc(p.title) + (p.added ? ' <span class="pill added">added</span>' : ''));
+    h.id = p.id + '-h';
+    sec.appendChild(h);
+    sec.appendChild(el('p', 'cite', p.cite));
+
+    /* 1. the problem */
+    var s1 = el('div', 'step');
+    s1.appendChild(el('h4', null, S.stepProblem));
+    s1.appendChild(el('div', null, p.problem));
+    sec.appendChild(s1);
+
+    /* 2. predict */
+    var s2 = el('div', 'step');
+    s2.appendChild(el('h4', null, S.stepPredict));
+    var pbox = el('div', 'predict');
+    pbox.innerHTML = '<p class="q" id="' + p.id + '-preq">' + U.esc(p.predict.q) + '</p>';
+    var popts = el('div', 'opts');
+    popts.setAttribute('role', 'radiogroup');
+    popts.setAttribute('aria-labelledby', p.id + '-preq');
+    var pverdict = el('div', 'verdict');
+    pverdict.setAttribute('role', 'status');
+    pverdict.style.display = 'none';
+    p.predict.opts.forEach(function (o, i) {
+      var lab = el('label', 'opt');
+      lab.innerHTML = '<input type="radio" name="' + p.id + '-pre" value="' + i + '"><span>' + o.t + '</span>';
+      lab.querySelector('input').addEventListener('change', function () {
+        Array.prototype.forEach.call(popts.children, function (c) { c.classList.remove('chosen'); });
+        lab.classList.add('chosen');
+        pverdict.className = 'verdict ' + (o.ok ? 'right' : 'wrong');
+        pverdict.innerHTML = '<b>' + (o.ok ? S.predictRight : S.predictWrong) + '</b> ' + o.why;
+        pverdict.style.display = '';
+      });
+      popts.appendChild(lab);
+    });
+    pbox.appendChild(popts);
+    pbox.appendChild(pverdict);
+    pbox.appendChild(el('p', 'hint', S.predictHint));
+    s2.appendChild(pbox);
+    sec.appendChild(s2);
+
+    /* 3. the bench */
+    var s3 = el('div', 'step');
+    s3.appendChild(el('h4', null, S.stepBench));
+    var box = el('div', 'bench');
+    var fig = el('figure');
+    if (bench.wide) fig.className = 'wide';
+    var svgHost = el('div');
+    fig.appendChild(svgHost);
+    box.appendChild(fig);
+    var capText = (bench.caption || '') + (bench.wide ? (bench.caption ? ' ' : '') + S.scrollHint : '');
+    if (capText) box.appendChild(el('figcaption', null, capText));
+
+    var ctrls = el('div', 'controls');
+    var switchRow = el('div', 'switches');
+    var ctrlNodes = {};
+    bench.controls.forEach(function (c) {
+      if (c.type === 'switch') {
+        var sw = el('label', 'sw');
+        sw.innerHTML = '<input type="checkbox"' + (state[c.id] ? ' checked' : '') + '><span>' + U.esc(c.label) + '</span>';
+        var inp = sw.querySelector('input');
+        inp.addEventListener('change', function () { state[c.id] = inp.checked; change(c); });
+        switchRow.appendChild(sw);
+        ctrlNodes[c.id] = { wrap: sw, input: inp, spec: c };
+        return;
+      }
+      var w = el('div', 'ctrl');
+      var id = p.id + '-' + c.id;
+      if (c.type === 'range') {
+        w.innerHTML = '<label for="' + id + '"><span class="sym">' + (c.sym || '') + '</span> ' + U.esc(c.label) +
+          ' <span class="val" id="' + id + '-v"></span></label>' +
+          '<input type="range" id="' + id + '" min="' + c.min + '" max="' + c.max + '" step="' + c.step +
+          '" value="' + state[c.id] + '" aria-describedby="' + id + '-v">';
+        var r = w.querySelector('input');
+        r.addEventListener('input', function () {
+          var old = state[c.id];
+          state[c.id] = parseFloat(r.value);
+          change(c, state[c.id] - old);
+        });
+      } else {
+        w.innerHTML = '<label for="' + id + '"><span class="sym">' + (c.sym || '') + '</span> ' + U.esc(c.label) + '</label>' +
+          '<select id="' + id + '">' + c.options.map(function (o) {
+            return '<option value="' + o[0] + '"' + (state[c.id] === o[0] ? ' selected' : '') + '>' + U.esc(o[1]) + '</option>';
+          }).join('') + '</select>';
+        var se = w.querySelector('select');
+        se.addEventListener('change', function () { state[c.id] = se.value; change(c); });
+      }
+      ctrls.appendChild(w);
+      ctrlNodes[c.id] = { wrap: w, input: w.querySelector('input,select'),
+                          valNode: w.querySelector('.val'), spec: c };
+    });
+    if (switchRow.children.length) {
+      var sw = el('div', 'ctrl');
+      sw.appendChild(switchRow);
+      ctrls.insertBefore(sw, ctrls.firstChild);
+      ctrlNodes.__switchRow = sw;
+    }
+    box.appendChild(ctrls);
+
+    var readout = el('div', 'readout');
+    box.appendChild(readout);
+    var effect = el('div', 'effect', '<span class="lead">' + S.effectLead + '</span><span class="body">' + S.effectNone + '</span>');
+    effect.setAttribute('aria-live', 'polite');
+    box.appendChild(effect);
+    var compare = el('div', 'compare');
+    box.appendChild(compare);
+
+    var foot = el('div', 'benchfoot');
+    var reset = el('button', null, S.resetBook);
+    reset.addEventListener('click', function () {
+      for (var k in bench.defaults) state[k] = bench.defaults[k];
+      bench.controls.forEach(function (c) {
+        var n = ctrlNodes[c.id]; if (!n) return;
+        if (c.type === 'switch') n.input.checked = !!state[c.id];
+        else n.input.value = state[c.id];
+      });
+      last = null; lastCtrl = null;
+      draw();
+      effect.querySelector('.body').textContent = S.nowAt;
+    });
+    foot.appendChild(reset);
+    box.appendChild(foot);
+    s3.appendChild(box);
+    sec.appendChild(s3);
+
+    /* 4. theory */
+    var s4 = el('div', 'step');
+    s4.appendChild(el('h4', null, S.stepTheory));
+    s4.appendChild(el('div', null, p.theory));
+    if (p.symbols && p.symbols.length) {
+      var tb = el('table', 'sym-table');
+      tb.innerHTML = '<thead><tr><th>' + S.symbol + '</th><th>' + S.meaning + '</th></tr></thead><tbody>' +
+        p.symbols.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join('') + '</tbody>';
+      s4.appendChild(tb);
+    }
+    sec.appendChild(s4);
+
+    /* 5. worked arithmetic */
+    var s5 = el('div', 'step');
+    s5.appendChild(el('h4', null, S.stepWork));
+    var work = el('div', 'work');
+    s5.appendChild(work);
+    sec.appendChild(s5);
+
+    /* 6. check */
+    var s6 = el('div', 'step');
+    s6.appendChild(el('h4', null, S.stepCheck));
+    var cbox = el('div', 'check');
+    cbox.innerHTML = '<p class="q strong" id="' + p.id + '-chkq">' + p.check.q + '</p>';
+    var copts = el('div', 'opts');
+    copts.setAttribute('role', 'radiogroup');
+    copts.setAttribute('aria-labelledby', p.id + '-chkq');
+    var cfb = el('div', 'feedback');
+    cfb.setAttribute('role', 'status');
+    cfb.style.display = 'none';
+    p.check.opts.forEach(function (o, i) {
+      var lab = el('label', 'opt');
+      lab.innerHTML = '<input type="radio" name="' + p.id + '-chk" value="' + i + '"><span>' + o.t + '</span>';
+      lab.querySelector('input').addEventListener('change', function () {
+        Array.prototype.forEach.call(copts.children, function (c) { c.classList.remove('chosen'); });
+        lab.classList.add('chosen');
+        cfb.className = 'feedback ' + (o.ok ? 'right' : 'wrong');
+        cfb.innerHTML = '<b>' + (o.ok ? S.checkAnswer + '.' : S.tryAgain) + '</b> ' + o.why;
+        cfb.style.display = '';
+        if (o.ok) { answered[p.id] = true; updateProgress(); }
+      });
+      copts.appendChild(lab);
+    });
+    cbox.appendChild(copts);
+    cbox.appendChild(cfb);
+    s6.appendChild(cbox);
+    sec.appendChild(s6);
+
+    /* recap */
+    var rc = el('div', 'recap');
+    rc.innerHTML = '<b>' + S.recapH + '.</b> ' + p.recap + '<span class="next">' + p.next + '</span>';
+    sec.appendChild(rc);
+
+    /* ---- drawing ---- */
+    function visible() {
+      bench.controls.forEach(function (c) {
+        var n = ctrlNodes[c.id]; if (!n) return;
+        if (c.showIf) n.wrap.style.display = c.showIf(state) ? '' : 'none';
+        if (c.needs) {
+          var off = !state[c.needs];
+          n.input.disabled = off;
+          n.wrap.classList.toggle('on', !off && !!state[c.id]);
+          n.wrap.style.opacity = off ? .45 : 1;
+        } else if (c.type === 'switch') {
+          n.wrap.classList.toggle('on', !!state[c.id]);
+        }
+      });
+    }
+
+    function draw() {
+      if (bench.clamp) bench.clamp(state);
+      visible();
+      bench.controls.forEach(function (c) {
+        if (c.type !== 'range') return;
+        var n = ctrlNodes[c.id];
+        if (!n) return;
+        if (n.valNode) n.valNode.innerHTML = (c.step < 1 ? state[c.id].toFixed(2) : U.int(state[c.id])) +
+          (c.unit ? ' <span style="color:var(--muted)">' + U.esc(c.unit) + '</span>' : '');
+        if (parseFloat(n.input.value) !== state[c.id]) n.input.value = state[c.id];
+      });
+
+      svgHost.innerHTML = bench.render(state);
+
+      var out = bench.readouts(state);
+      readout.innerHTML = out.map(function (o, i) {
+        var dir = '', cls = '';
+        if (last && last[i]) {
+          var a = num(last[i].v), b = num(o.v);
+          if (a !== null && b !== null && a !== b) { dir = b > a ? 'up' : 'down'; cls = ' changed'; }
+          else if (String(last[i].v) !== String(o.v)) { dir = 'flat'; cls = ' changed'; }
+        }
+        return '<div class="r' + cls + '"><span class="k">' + U.esc(o.k) + '</span><span class="v">' + o.v +
+          (dir ? '<span class="arrow ' + dir + '">' + (dir === 'up' ? '\u25b2' : dir === 'down' ? '\u25bc' : '\u25cf') + '</span>' : '') +
+          '</span>' + (o.u ? ' <span class="u">' + U.esc(o.u) + '</span>' : '') + '</div>';
+      }).join('');
+
+      /* the one-line effect */
+      if (last && lastCtrl) {
+        var moved = [], still = [];
+        out.forEach(function (o, i) {
+          if (!last[i]) return;
+          var a = num(last[i].v), b = num(o.v);
+          if (a !== null && b !== null) {
+            if (a !== b) moved.push(o.k.toLowerCase() + ' ' + (b > a ? 'up' : 'down'));
+            else still.push(o.k.toLowerCase());
+          } else if (String(last[i].v) !== String(o.v)) moved.push(o.k.toLowerCase() + ' changed');
+          else still.push(o.k.toLowerCase());
+        });
+        var what = lastCtrl.label + (lastCtrlDir > 0 ? ' up' : lastCtrlDir < 0 ? ' down' : ' changed');
+        var line = '<b>' + U.esc(what) + '</b>';
+        line += moved.length ? ', so ' + moved.slice(0, 4).join(', ') + '.' : ', and nothing downstream moved.';
+        if (moved.length && still.length) line += ' ' + S.andFlat(still.slice(0, 3).join(', '));
+        effect.querySelector('.body').innerHTML = line;
+      }
+
+      var cmp = bench.compare(state);
+      compare.className = 'compare' + (cmp.match ? ' match' : '');
+      compare.innerHTML = (cmp.match ? '<span aria-hidden="true">\u2713</span> ' : '') + cmp.text;
+
+      var steps = p.work(state);
+      work.innerHTML = '<ol>' + steps.map(function (s) {
+        return '<li>' + s.t + (s.eq ? '<span class="eq' + (s.res ? ' res' : '') + '">' + U.esc(s.eq) + '</span>' : '') + '</li>';
+      }).join('') + '</ol>';
+
+      last = out;
+    }
+
+    function change(c, delta) {
+      lastCtrl = c;
+      lastCtrlDir = delta === undefined ? 0 : (delta > 0 ? 1 : delta < 0 ? -1 : 0);
+      draw();
+    }
+
+    draw();
+    last = bench.readouts(state);
+    return sec;
+  }
+
+  var main = document.getElementById('lesson');
+  PROBLEMS.forEach(function (p) { main.appendChild(build(p)); });
+  updateProgress();
+
+  document.getElementById('footer').innerHTML =
+    '<h3>' + S.footH + '</h3>' + S.footB +
+    '<p><b>The eight benches end where the book\u2019s own problems start getting open-ended.</b> From Chapter\u00a07 onwards the author says so plainly: \u201cthe questions are far more hypothetical than before, and may have more than one possible answer strategy\u201d (answer D2, p.\u00a0304), and Appendix\u00a0D opens by noting there are fewer sample answers in the later chapters \u201csince a multitude of answers are possible using different combinations of \u2018Lego blocks.\u2019\u201d Those chapters (mutagenesis and directed evolution, protein\u2013protein interactions, stem cells and transgenic animals, plant transformation, and the closing chapter on omics, synthetic biology and optogenetics) ask you to design a strategy rather than compute a number, which is why they are not benches here.</p>' +
+    '<p style="margin-top:1.4rem">Built as a study aid. Not affiliated with, authorised by or endorsed by the author or CRC Press. The book itself is not included in this repository, and none of its figures is reproduced.</p>';
+})();
+</script>
+</body>
+</html>
